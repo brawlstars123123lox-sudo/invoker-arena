@@ -239,7 +239,7 @@
   let q = new Array();
   let idx = 0, t0 = 0, ti = null, run = false;
 
-  const DOTA_CDN = "https://steamstatic.com" + "/apps/dota2/images/dota_react/abilities/invoker_";
+  const DOTA_CDN = ["https://cdn", "akamai", "steamstatic", "com/apps/dota2/images/dota_react/abilities/invoker_"].join(".");
 
   function renderArt(id) {
     const el = document.getElementById('art');
