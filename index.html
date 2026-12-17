@@ -69,7 +69,7 @@
     }
     .step { font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
     .art {
-      width: 100px; height: 100px; border-radius: 26px;
+      width: 82px; height: 82px;
       background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1), rgba(17, 21, 33, 0.9));
       border: 1px solid rgba(255,255,255,0.16);
       display: flex; align-items: center; justify-content: center;
@@ -239,7 +239,15 @@
   let q = new Array();
   let idx = 0, t0 = 0, ti = null, run = false;
 
-  document.getElementById('art').innerHTML = ICONS.def;
+  const DOTA_CDN = "https://steamstatic.com" + "/apps/dota2/images/dota_react/abilities/invoker_";
+
+  function renderArt(id) {
+    const el = document.getElementById('art');
+    const url = id === 'def' ? DOTA_CDN + 'invoke.png' : `${DOTA_CDN}${id}.png`;
+    el.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.parentElement.innerHTML=ICONS['${id}']">`;
+  }
+  renderArt('def');
+
 
   function updElo() {
     document.getElementById('uelo').innerText = elo;
@@ -276,7 +284,7 @@
     const s = q[idx];
     document.getElementById('st').innerText = `${idx + 1} из ${q.length}`;
     document.getElementById('sn').innerText = s.n;
-    document.getElementById('art').innerHTML = ICONS[s.id];
+    renderArt(s.id);
     const sh = document.getElementById('sh');
     sh.style = "letter-spacing:4px;font-size:16px;font-weight:700;";
     sh.innerHTML = mode === 'blind' ? '• • •' : s.r.split('').map(c => `<span class="c${c}">${c}</span>`).join(' ');
