@@ -211,18 +211,22 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-      let tgUser = tg?.initDataUnsafe?.user;
-  if (!tgUser && tg?.initData) {
-    try {
-      const p = new URLSearchParams(tg.initData);
-      if (p.get('user')) tgUser = JSON.parse(p.get('user'));
-    } catch (e) {}
-  }
-
-  let mode = 'classic';
+   let mode = 'classic';
   let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
   let uName = localStorage.getItem('inv_name') || "";
-  let uId = tgUser?.id ? ("tg_" + tgUser.id) : (localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999)));
+  let uId = localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
+
+  function readTgUser() {
+    const w = window.Telegram?.WebApp;
+    let u = w?.initDataUnsafe?.user;
+    if (!u && w?.initData) {
+      try {
+        const p = new URLSearchParams(w.initData);
+        if (p.get('user')) u = JSON.parse(p.get('user'));
+      } catch (e) {}
+    }
+    return u || null;
+  }
 
   function getTgDisplayName() {
     if (!tgUser || !tgUser.username) return "";
@@ -267,8 +271,12 @@
     btn.disabled = false; btn.innerText = "Продолжить";
   }
 
-  (async function initUser() {
-    const autoName = getTgDisplayName();
+  async function initUser() {
+    await new Promise(r => setTimeout(r, 150));
+    const tgUser = readTgUser();
+    if (tgUser?.id) uId = "tg_" + tgUser.id;
+    const autoName = tgUser?.username ? ("@" + tgUser.username) : "";
+
 
     if (tgUser?.id) {
       try {
@@ -304,7 +312,9 @@
     } else {
       document.getElementById('nickModal').classList.remove('hide');
     }
-  })();
+    }
+  window.addEventListener('load', initUser);
+
 
 
   const ICONS = {
