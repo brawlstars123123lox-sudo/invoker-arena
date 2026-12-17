@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Invoker Arena</title>
-   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-   <style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
       background:
@@ -69,7 +69,7 @@
     }
     .step { font-size: 11px; color: #64748b; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
     .art {
-      width: 82px; height: 82px;
+      width: 82px; height: 82px; border-radius: 20px;
       background: radial-gradient(circle at 30% 20%, rgba(255,255,255,0.1), rgba(17, 21, 33, 0.9));
       border: 1px solid rgba(255,255,255,0.16);
       display: flex; align-items: center; justify-content: center;
@@ -128,6 +128,7 @@
       background: linear-gradient(180deg, #161b29, #0f131f);
       border: 1px solid rgba(255,255,255,0.14); border-radius: 22px; padding: 22px; width: 100%; max-width: 330px;
       box-shadow: 0 20px 50px rgba(0,0,0,0.7);
+      max-height: 80dvh; overflow-y: auto;
     }
     .row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 14px; }
     .hide { display: none !important; }
@@ -183,13 +184,14 @@
 
   <div class="modal hide" id="top">
     <div class="mcard">
-      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <b>Топ игроков</b>
         <button class="top-btn" onclick="document.getElementById('top').classList.add('hide')">Закрыть</button>
       </div>
       <div id="tlist"></div>
     </div>
   </div>
+
   <div class="modal hide" id="nickModal">
     <div class="mcard" style="text-align:center;">
       <h3 style="margin-bottom:6px; font-size:18px;">Выберите никнейм</h3>
@@ -199,10 +201,18 @@
       <button class="btn-go" id="nickSaveBtn" style="max-width:100%;" onclick="saveNick()">Продолжить</button>
     </div>
   </div>
-
 <script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
+
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
-  const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
+  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyaGdnZ25qZmRscGdoZHpjaHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjAzMjksImV4cCI6MjExMzA5NjMyOX0.jBtY1FE6TFkzYwt7NUpPbMHI5tne8WjEomSoKVsTHa8";
+
+  let mode = 'classic';
+  let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
   let uName = localStorage.getItem('inv_name') || "";
   let uId = localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
 
@@ -211,7 +221,7 @@
     localStorage.setItem('inv_name', uName);
     localStorage.setItem('inv_uid', uId);
     document.getElementById('uname').innerText = uName;
-    document.getElementById('ava').innerText = uName.replace('@', '')[0].toUpperCase();
+    document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
   }
 
   async function saveNick() {
@@ -221,7 +231,7 @@
     const val = inp.value.trim();
 
     if (val.length < 3) { err.innerText = "Минимум 3 символа"; return; }
-    if (!/^[a-zA-Zа-яА-Я0-9_@.-]+$/.test(val)) { err.innerText = "Только буквы, цифры и _ . -"; return; }
+    if (!/^[a-zA-Zа-яА-ЯёЁ0-9_@.-]+$/.test(val)) { err.innerText = "Только буквы, цифры и _ . -"; return; }
 
     btn.disabled = true; btn.innerText = "Проверка..."; err.innerText = "";
 
@@ -229,20 +239,27 @@
       const checkRes = await fetch(`${SB_URL}/rest/v1/players?name=ilike.${encodeURIComponent(val)}&select=id`, {
         headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
       });
-      const existing = await checkRes.json();
-      if (existing && existing.length > 0 && existing[0].id !== uId) {
-        err.innerText = "Этот ник уже занят другим игроком";
-        btn.disabled = false; btn.innerText = "Продолжить";
-        return;
+      if (checkRes.ok) {
+        const existing = await checkRes.json();
+        if (Array.isArray(existing) && existing.length > 0 && existing[0].id !== uId) {
+          err.innerText = "Этот ник уже занят другим игроком";
+          btn.disabled = false; btn.innerText = "Продолжить";
+          return;
+        }
       }
 
       const saveRes = await fetch(`${SB_URL}/rest/v1/players`, {
         method: 'POST',
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+        headers: {
+          'apikey': SB_KEY,
+          'Authorization': `Bearer ${SB_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates'
+        },
         body: JSON.stringify({ id: uId, name: val, elo: elo, best_time: null })
       });
 
-      if (!saveRes.ok) {
+      if (!saveRes.ok && saveRes.status === 409) {
         err.innerText = "Этот ник уже занят";
         btn.disabled = false; btn.innerText = "Продолжить";
         return;
@@ -263,9 +280,6 @@
     document.getElementById('nickModal').classList.remove('hide');
   }
 
-
-
-
   const ICONS = {
     def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
     cold_snap: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="1.8"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>',
@@ -281,8 +295,10 @@
   };
 
   const SPELLS = [
-    { id: "cold_snap", n: "Cold Snap", r: "QQQ" }, { id: "ghost_walk", n: "Ghost Walk", r: "QQW" },
-    { id: "ice_wall", n: "Ice Wall", r: "EQQ" }, { id: "emp", n: "E.M.P.", r: "WWW" },
+    { id: "cold_snap", n: "Cold Snap", r: "QQQ" },
+    { id: "ghost_walk", n: "Ghost Walk", r: "QQW" },
+    { id: "ice_wall", n: "Ice Wall", r: "EQQ" },
+    { id: "emp", n: "E.M.P.", r: "WWW" },
     { id: "tornado", n: "Tornado", r: "QWW" },
     { id: "alacrity", n: "Alacrity", r: "EWW" },
     { id: "sun_strike", n: "Sun Strike", r: "EEE" },
@@ -297,12 +313,9 @@
     ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"]
   ];
 
-  let mode = 'classic';
-  let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
-  let orbs = new Array();
-  let q = new Array();
+  let orbs = [];
+  let q = [];
   let idx = 0, t0 = 0, ti = null, run = false;
-
   const DOTA_CDN = ["https://cdn", "akamai", "steamstatic", "com/apps/dota2/images/dota_react/abilities/invoker_"].join(".");
 
   function renderArt(id) {
@@ -311,8 +324,6 @@
     el.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.parentElement.innerHTML=ICONS['${id}']">`;
   }
   renderArt('def');
-
-
   function updElo() {
     document.getElementById('uelo').innerText = elo;
     let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
@@ -329,7 +340,7 @@
   }
 
   function start() {
-    run = true; idx = 0; orbs = new Array(); drawOrbs(); q = new Array();
+    run = true; idx = 0; orbs = []; drawOrbs(); q = [];
     if (mode === 'combo') {
       COMBOS[Math.floor(Math.random()*COMBOS.length)].forEach(id => q.push(SPELLS.find(s => s.id === id)));
     } else {
@@ -341,6 +352,7 @@
     document.getElementById('go').classList.add('hide');
     step();
     t0 = performance.now();
+    clearInterval(ti);
     ti = setInterval(() => document.getElementById('tm').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
   }
 
@@ -358,7 +370,8 @@
     if (!run) return;
     if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
     if (orbs.length >= 3) orbs.shift();
-    orbs.push(c); drawOrbs();
+    orbs.push(c);
+    drawOrbs();
   }
 
   function drawOrbs() {
@@ -399,13 +412,20 @@
     document.getElementById('rd').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
     document.getElementById('res').classList.remove('hide');
 
-    try {
-      await fetch(`${SB_URL}/rest/v1/players`, {
-        method: 'POST',
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-        body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
-      });
-    } catch (e) {}
+    if (uName) {
+      try {
+        await fetch(`${SB_URL}/rest/v1/players`, {
+          method: 'POST',
+          headers: {
+            'apikey': SB_KEY,
+            'Authorization': `Bearer ${SB_KEY}`,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
+        });
+      } catch (e) {}
+    }
   }
 
   async function showTop() {
@@ -413,18 +433,30 @@
     const l = document.getElementById('tlist');
     l.innerHTML = 'Загрузка...';
     try {
-      const res = await fetch(`${SB_URL}/rest/v1/players?select=*&order=elo.desc&limit=20`, {
+      const res = await fetch(`${SB_URL}/rest/v1/players?select=name,elo&order=elo.desc&limit=20`, {
         headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
       });
       const d = await res.json();
-      l.innerHTML = (d && d.length ? d : [{ name: uName, elo }]).map((p, i) => `<div class="row"><span>${i+1}. ${p.name}</span><b>${p.elo} ELO</b></div>`).join('');
-    } catch (e) { l.innerHTML = `<div class="row"><span>1. ${uName}</span><b>${elo} ELO</b></div>`; }
+      if (!res.ok) {
+        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY (anon public) или RLS-политики таблицы players.</div>`;
+        return;
+      }
+      if (Array.isArray(d) && d.length > 0) {
+        l.innerHTML = d.map((p, i) => `<div class="row"><span>${i+1}. ${p.name || 'Player'}</span><b>${p.elo} ELO</b></div>`).join('');
+      } else {
+        l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
+      }
+    } catch (e) {
+      l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
+    }
   }
 
   document.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (k === 'q' || k === 'й') orb('Q'); if (k === 'w' || k === 'ц') orb('W');
-    if (k === 'e' || k === 'у') orb('E'); if (k === 'r' || k === 'к') inv();
+    if (k === 'q' || k === 'й') orb('Q');
+    if (k === 'w' || k === 'ц') orb('W');
+    if (k === 'e' || k === 'у') orb('E');
+    if (k === 'r' || k === 'к') inv();
   });
 </script>
 </body>
