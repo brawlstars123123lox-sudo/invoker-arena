@@ -7,22 +7,42 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
-            --bg: #0b0f19;
-            --glass: rgba(30, 41, 59, 0.65);
-            --glass-border: rgba(255, 255, 255, 0.1);
+            --bg-deep: #020617;
+            --bg-surface: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
             --quas: #38bdf8;
-            --wex: #e879f9;
+            --wex: #c084fc;
             --exort: #fb923c;
-            --invoke: #facc15;
-            --text: #f1f5f9;
-            --text-muted: #94a3b8;
-            --danger: #ef4444;
-            --success: #22c55e;
+            --invoke: #fbbf24;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --success: #34d399;
+            --danger: #f87171;
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            --shadow-glow-quas: 0 0 20px rgba(56, 189, 248, 0.3), 0 0 40px rgba(56, 189, 248, 0.1);
+            --shadow-glow-wex: 0 0 20px rgba(192, 132, 252, 0.3), 0 0 40px rgba(192, 132, 252, 0.1);
+            --shadow-glow-exort: 0 0 20px rgba(251, 146, 60, 0.3), 0 0 40px rgba(251, 146, 60, 0.1);
+            --shadow-glow-invoke: 0 0 25px rgba(251, 191, 36, 0.4), 0 0 50px rgba(251, 191, 36, 0.15);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent; 
+            outline: none;
+        }
+
         body {
-            background: radial-gradient(ellipse at top, #1e293b 0%, var(--bg) 70%);
-            color: var(--text);
+            background-color: var(--bg-deep);
+            background-image: 
+                radial-gradient(circle at 50% 0%, #1e293b 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 20% 80%, rgba(192, 132, 252, 0.05) 0%, transparent 40%);
+            color: var(--text-primary);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             height: 100dvh;
             width: 100vw;
@@ -30,81 +50,157 @@
             display: flex;
             flex-direction: column;
             touch-action: manipulation;
+            position: relative;
         }
+
+        /* Ambient animated light */
+        body::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.03) 0%, transparent 60%);
+            animation: ambient-light 15s ease-in-out infinite alternate;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes ambient-light {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(5%, 5%); }
+        }
+
         .glass {
-            background: var(--glass);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--glass-border);
-            border-radius: 16px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-soft);
         }
+
         /* Header */
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 16px;
+            padding: 16px 20px;
             flex-shrink: 0;
+            z-index: 10;
+            margin: 12px 16px 0;
         }
+
         .profile {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 14px;
         }
+
         .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--quas), var(--wex));
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(192, 132, 252, 0.2));
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: bold;
+            font-weight: 700;
             font-size: 18px;
-            border: 2px solid var(--invoke);
+            border: 1px solid var(--glass-highlight);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            letter-spacing: 1px;
         }
-        .player-info h3 { font-size: 14px; font-weight: 700; line-height: 1.2; }
-        .player-info span { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
-        .rank-badge { color: var(--invoke); font-weight: 600; }
-        .header-actions { display: flex; gap: 8px; }
+
+        .player-info h3 { 
+            font-size: 15px; 
+            font-weight: 600; 
+            line-height: 1.2; 
+            letter-spacing: 0.3px;
+        }
+        
+        .player-info span { 
+            font-size: 12px; 
+            color: var(--text-secondary); 
+            display: flex; 
+            align-items: center; 
+            gap: 6px; 
+            margin-top: 2px;
+        }
+        
+        .rank-badge { 
+            color: var(--invoke); 
+            font-weight: 600; 
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.3);
+        }
+
+        .header-actions { display: flex; gap: 10px; }
+        
         .icon-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
-            transition: transform 0.1s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--glass-border);
         }
-        .icon-btn:active { transform: scale(0.9); }
         
+        .icon-btn:hover { 
+            background: rgba(255, 255, 255, 0.08); 
+            color: var(--text-primary);
+        }
+        
+        .icon-btn:active { 
+            transform: scale(0.92); 
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .icon-btn svg { width: 20px; height: 20px; stroke-width: 2; }
+
         /* Mode Switcher */
         .mode-switcher {
             display: flex;
-            padding: 4px;
-            margin: 0 16px 12px;
-            gap: 4px;
+            padding: 5px;
+            margin: 16px 16px 12px;
+            gap: 6px;
             flex-shrink: 0;
+            z-index: 10;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
         }
+
         .mode-btn {
             flex: 1;
-            padding: 10px 4px;
-            border-radius: 10px;
+            padding: 12px 4px;
+            border-radius: 12px;
             border: none;
             background: transparent;
-            color: var(--text-muted);
+            color: var(--text-secondary);
             font-size: 12px;
             font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             text-align: center;
+            position: relative;
+            overflow: hidden;
         }
+
         .mode-btn.active {
-            background: rgba(250, 204, 21, 0.15);
+            background: rgba(251, 191, 36, 0.1);
             color: var(--invoke);
-            box-shadow: 0 0 12px rgba(250, 204, 21, 0.2);
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.15), inset 0 1px 0 rgba(255,255,255,0.1);
         }
+        
+        .mode-btn:active { transform: scale(0.96); }
 
         /* Game Area */
         .game-area {
@@ -115,117 +211,186 @@
             justify-content: center;
             padding: 16px;
             position: relative;
+            z-index: 5;
         }
+
         .timer {
-            font-size: 32px;
-            font-weight: 800;
+            font-size: 42px;
+            font-weight: 300;
             font-variant-numeric: tabular-nums;
-            color: var(--invoke);
-            text-shadow: 0 0 20px rgba(250, 204, 21, 0.4);
-            margin-bottom: 8px;
+            color: var(--text-primary);
+            text-shadow: 0 0 30px rgba(251, 191, 36, 0.2);
+            margin-bottom: 4px;
+            letter-spacing: -1px;
         }
-        .progress { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+
+        .progress { 
+            font-size: 13px; 
+            color: var(--text-secondary); 
+            margin-bottom: 24px; 
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-weight: 500;
+        }
         
         .target-display {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 12px;
-            margin-bottom: 24px;
+            gap: 16px;
+            margin-bottom: 32px;
+            width: 100%;
         }
+
         .spell-icon-wrapper {
             position: relative;
-            width: 96px;
-            height: 96px;
-            border-radius: 12px;
+            width: 100px;
+            height: 100px;
+            border-radius: 20px;
             overflow: hidden;
-            border: 2px solid var(--glass-border);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            border: 1px solid var(--glass-highlight);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+            background: rgba(15, 23, 42, 0.8);
         }
+
         .spell-icon { width: 100%; height: 100%; object-fit: cover; }
+        
         .spell-fallback {
             width: 100%; height: 100%;
-            background: #1e293b;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
             display: none;
             align-items: center;
             justify-content: center;
-            font-size: 12px;
-            font-weight: bold;
+            font-size: 11px;
+            font-weight: 700;
             text-align: center;
-            padding: 4px;
-            color: var(--text-muted);
+            padding: 8px;
+            color: var(--text-secondary);
+            letter-spacing: 1px;
         }
-        .spell-name { font-size: 18px; font-weight: 700; text-align: center; }
+
+        .spell-name { 
+            font-size: 22px; 
+            font-weight: 600; 
+            text-align: center; 
+            letter-spacing: 0.5px;
+            background: linear-gradient(to bottom, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
         .spell-hint { 
-            font-size: 20px; 
-            font-weight: 800; 
-            letter-spacing: 4px; 
-            color: var(--text-muted);
+            font-size: 24px; 
+            font-weight: 700; 
+            letter-spacing: 8px; 
+            color: var(--text-secondary);
             opacity: 0;
-            transition: opacity 0.3s;
+            transform: translateY(10px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .spell-hint.visible { opacity: 1; }
-        .spell-hint .q { color: var(--quas); }
-        .spell-hint .w { color: var(--wex); }
-        .spell-hint .e { color: var(--exort); }
+
+        .spell-hint.visible { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+
+        .spell-hint .q { color: var(--quas); text-shadow: 0 0 15px rgba(56, 189, 248, 0.4); }
+        .spell-hint .w { color: var(--wex); text-shadow: 0 0 15px rgba(192, 132, 252, 0.4); }
+        .spell-hint .e { color: var(--exort); text-shadow: 0 0 15px rgba(251, 146, 60, 0.4); }
 
         .combo-ribbon {
             display: flex;
-            gap: 8px;
-            margin-bottom: 16px;
+            gap: 12px;
+            margin-bottom: 24px;
             opacity: 0;
-            transition: opacity 0.3s;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
         }
-        .combo-ribbon.visible { opacity: 1; }
+
+        .combo-ribbon.visible { 
+            opacity: 1; 
+            transform: translateY(0); 
+        }
+
         .combo-step {
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            border: 2px solid var(--glass-border);
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
             overflow: hidden;
-            opacity: 0.4;
-            transition: all 0.3s;
+            opacity: 0.3;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            background: rgba(15, 23, 42, 0.6);
         }
-        .combo-step.active { opacity: 1; border-color: var(--invoke); box-shadow: 0 0 12px rgba(250, 204, 21, 0.4); transform: scale(1.1); }
-        .combo-step.done { opacity: 0.6; border-color: var(--success); }
+
+        .combo-step.active { 
+            opacity: 1; 
+            border-color: var(--invoke); 
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); 
+            transform: scale(1.15); 
+        }
+        
+        .combo-step.done { 
+            opacity: 0.6; 
+            border-color: var(--success); 
+        }
 
         /* Orbs */
         .orbs-container {
             display: flex;
-            gap: 12px;
-            margin-bottom: 32px;
+            gap: 16px;
+            margin-bottom: 40px;
         }
+
         .orb {
-            width: 56px;
-            height: 56px;
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
-            background: rgba(255,255,255,0.05);
-            border: 2px solid var(--glass-border);
-            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             position: relative;
         }
+
         .orb.filled { transform: scale(1.1); }
-        .orb.quas { background: radial-gradient(circle at 30% 30%, #7dd3fc, var(--quas)); box-shadow: 0 0 20px var(--quas); border-color: #7dd3fc; }
-        .orb.wex { background: radial-gradient(circle at 30% 30%, #f0abfc, var(--wex)); box-shadow: 0 0 20px var(--wex); border-color: #f0abfc; }
-        .orb.exort { background: radial-gradient(circle at 30% 30%, #fdba74, var(--exort)); box-shadow: 0 0 20px var(--exort); border-color: #fdba74; }
+        
+        .orb.quas { 
+            background: radial-gradient(circle at 35% 35%, #7dd3fc, var(--quas)); 
+            box-shadow: var(--shadow-glow-quas); 
+            border-color: rgba(125, 211, 252, 0.6); 
+        }
+        
+        .orb.wex { 
+            background: radial-gradient(circle at 35% 35%, #e9d5ff, var(--wex)); 
+            box-shadow: var(--shadow-glow-wex); 
+            border-color: rgba(233, 213, 255, 0.6); 
+        }
+        
+        .orb.exort { 
+            background: radial-gradient(circle at 35% 35%, #fdba74, var(--exort)); 
+            box-shadow: var(--shadow-glow-exort); 
+            border-color: rgba(253, 186, 116, 0.6); 
+        }
 
         /* Controls */
         .controls {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 12px;
+            gap: 14px;
             padding: 16px;
-            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
             flex-shrink: 0;
+            z-index: 10;
         }
+
         .key-btn {
-            height: 72px;
-            border-radius: 16px;
-            border: none;
-            font-size: 28px;
-            font-weight: 800;
+            height: 76px;
+            border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 26px;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.1s;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -234,96 +399,209 @@
             color: #fff;
             position: relative;
             overflow: hidden;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.3);
         }
-        .key-btn span { font-size: 10px; font-weight: 600; opacity: 0.7; text-transform: uppercase; }
-        .key-btn:active { transform: scale(0.92); }
-        .key-btn.q { background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3); }
-        .key-btn.w { background: linear-gradient(135deg, #d946ef, #c026d3); box-shadow: 0 4px 16px rgba(217, 70, 239, 0.3); }
-        .key-btn.e { background: linear-gradient(135deg, #f97316, #ea580c); box-shadow: 0 4px 16px rgba(249, 115, 22, 0.3); }
+
+        .key-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.15) 0%, transparent 50%);
+            opacity: 0.5;
+        }
+
+        .key-btn span { 
+            font-size: 10px; 
+            font-weight: 500; 
+            opacity: 0.6; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .key-btn:active { 
+            transform: scale(0.94) translateY(2px); 
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.4);
+        }
+
+        .key-btn.q { 
+            background: linear-gradient(135deg, #0ea5e9, #0284c7); 
+            box-shadow: 0 6px 20px rgba(14, 165, 233, 0.3), inset 0 1px 0 rgba(255,255,255,0.2); 
+        }
+        .key-btn.w { 
+            background: linear-gradient(135deg, #a855f7, #7e22ce); 
+            box-shadow: 0 6px 20px rgba(168, 85, 247, 0.3), inset 0 1px 0 rgba(255,255,255,0.2); 
+        }
+        .key-btn.e { 
+            background: linear-gradient(135deg, #f97316, #c2410c); 
+            box-shadow: 0 6px 20px rgba(249, 115, 22, 0.3), inset 0 1px 0 rgba(255,255,255,0.2); 
+        }
         .key-btn.r { 
-            background: linear-gradient(135deg, #eab308, #ca8a04); 
-            box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4);
-            animation: pulse-invoke 2s infinite;
+            background: linear-gradient(135deg, #fbbf24, #d97706); 
+            box-shadow: var(--shadow-glow-invoke), inset 0 1px 0 rgba(255,255,255,0.3);
+            animation: pulse-invoke 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse-invoke { 
+            0%, 100% { box-shadow: 0 6px 20px rgba(251, 191, 36, 0.3), inset 0 1px 0 rgba(255,255,255,0.3); } 
+            50% { box-shadow: 0 6px 30px rgba(251, 191, 36, 0.5), inset 0 1px 0 rgba(255,255,255,0.3); } 
         }
 
         /* Animations */
-        @keyframes pulse-invoke { 0%, 100% { box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4); } 50% { box-shadow: 0 4px 28px rgba(234, 179, 8, 0.7); } }
-        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
-        @keyframes flash-green { 0% { background: rgba(34, 197, 94, 0.3); } 100% { background: transparent; } }
-        @keyframes flash-red { 0% { background: rgba(239, 68, 68, 0.3); } 100% { background: transparent; } }
+        @keyframes shake { 
+            10%, 90% { transform: translate3d(-1px, 0, 0); } 
+            20%, 80% { transform: translate3d(2px, 0, 0); } 
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 
+            40%, 60% { transform: translate3d(4px, 0, 0); } 
+        }
+        
+        @keyframes flash-green { 
+            0% { background: rgba(52, 211, 153, 0.15); } 
+            100% { background: transparent; } 
+        }
+        
+        @keyframes flash-red { 
+            0% { background: rgba(248, 113, 113, 0.15); } 
+            100% { background: transparent; } 
+        }
+
         .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
-        .flash-success { animation: flash-green 0.3s ease-out; }
-        .flash-error { animation: flash-red 0.3s ease-out; }
+        .flash-success { animation: flash-green 0.4s ease-out; }
+        .flash-error { animation: flash-red 0.4s ease-out; }
 
         /* Modals */
         .modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(0,0,0,0.8);
-            backdrop-filter: blur(8px);
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(12px);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 100;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.3s;
+            transition: opacity 0.3s ease;
         }
+
         .modal-overlay.active { opacity: 1; pointer-events: all; }
+
         .modal {
             width: 90%;
-            max-width: 400px;
+            max-width: 380px;
             max-height: 85dvh;
             overflow-y: auto;
-            padding: 24px;
-            transform: translateY(20px);
-            transition: transform 0.3s;
+            padding: 28px;
+            transform: translateY(30px) scale(0.95);
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        .modal-overlay.active .modal { transform: translateY(0); }
-        .modal h2 { font-size: 24px; margin-bottom: 16px; text-align: center; color: var(--invoke); }
-        .stat-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--glass-border); font-size: 16px; }
-        .stat-row span:last-child { font-weight: 700; }
+
+        .modal-overlay.active .modal { transform: translateY(0) scale(1); }
+
+        .modal h2 { 
+            font-size: 26px; 
+            margin-bottom: 24px; 
+            text-align: center; 
+            color: var(--text-primary);
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .stat-row { 
+            display: flex; 
+            justify-content: space-between; 
+            padding: 14px 0; 
+            border-bottom: 1px solid var(--glass-border); 
+            font-size: 15px; 
+            color: var(--text-secondary);
+        }
+        
+        .stat-row span:last-child { 
+            font-weight: 600; 
+            color: var(--text-primary); 
+        }
+
         .btn-primary {
             width: 100%;
             padding: 16px;
-            margin-top: 20px;
-            border-radius: 12px;
+            margin-top: 24px;
+            border-radius: 16px;
             border: none;
-            background: linear-gradient(135deg, var(--invoke), #eab308);
-            color: #000;
-            font-size: 16px;
-            font-weight: 800;
+            background: linear-gradient(135deg, var(--invoke), #d97706);
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
             cursor: pointer;
-            transition: transform 0.1s;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 16px rgba(251, 191, 36, 0.3);
         }
-        .btn-primary:active { transform: scale(0.96); }
+
+        .btn-primary:active { 
+            transform: scale(0.96); 
+            box-shadow: 0 2px 8px rgba(251, 191, 36, 0.2);
+        }
+
         .btn-secondary {
             width: 100%;
-            padding: 14px;
+            padding: 16px;
             margin-top: 12px;
-            border-radius: 12px;
+            border-radius: 16px;
             border: 1px solid var(--glass-border);
-            background: transparent;
-            color: var(--text);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-secondary);
             font-size: 14px;
             font-weight: 600;
             cursor: pointer;
+            transition: all 0.2s ease;
         }
-        
+
+        .btn-secondary:active {
+            background: rgba(255, 255, 255, 0.08);
+            transform: scale(0.98);
+        }
+
         /* Leaderboard */
         .lb-item {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 12px;
+            gap: 14px;
+            padding: 14px 0;
             border-bottom: 1px solid var(--glass-border);
         }
-        .lb-rank { font-weight: 800; color: var(--invoke); width: 30px; }
-        .lb-name { flex: 1; font-weight: 600; }
-        .lb-elo { color: var(--text-muted); font-size: 14px; }
-        .lb-time { font-weight: 700; color: var(--success); }
+
+        .lb-rank { 
+            font-weight: 700; 
+            color: var(--invoke); 
+            width: 32px; 
+            font-size: 14px;
+        }
+        
+        .lb-name { 
+            flex: 1; 
+            font-weight: 500; 
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .lb-elo { 
+            color: var(--text-secondary); 
+            font-size: 13px; 
+            font-variant-numeric: tabular-nums;
+        }
+        
+        .lb-time { 
+            font-weight: 600; 
+            color: var(--success); 
+            font-size: 14px;
+            font-variant-numeric: tabular-nums;
+        }
 
         .hidden { display: none !important; }
+        
+        /* Scrollbar styling for modal */
+        .modal::-webkit-scrollbar { width: 4px; }
+        .modal::-webkit-scrollbar-track { background: transparent; }
+        .modal::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 2px; }
     </style>
 </head>
 <body>
@@ -334,31 +612,35 @@
             <div class="avatar" id="userAvatar">P</div>
             <div class="player-info">
                 <h3 id="userName">Player</h3>
-                <span><span class="rank-badge" id="userRank">Archon</span> • <span id="userElo">1500</span> ELO</span>
+                <span><span class="rank-badge" id="userRank">Archon</span> <span style="opacity:0.5">|</span> <span id="userElo">1500</span> ELO</span>
             </div>
         </div>
         <div class="header-actions">
-            <div class="icon-btn glass" id="soundToggle">🔊</div>
-            <div class="icon-btn glass" id="lbToggle">🏆</div>
+            <div class="icon-btn" id="soundToggle" title="Звук">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </div>
+            <div class="icon-btn" id="lbToggle" title="Таблица лидеров">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </div>
         </div>
     </div>
 
     <!-- Mode Switcher -->
-    <div class="mode-switcher glass">
-        <button class="mode-btn active" data-mode="classic">⚔️ Классика</button>
-        <button class="mode-btn" data-mode="blind">👁 Вслепую (x1.5)</button>
-        <button class="mode-btn" data-mode="combo">🔥 Комбо</button>
+    <div class="mode-switcher">
+        <button class="mode-btn active" data-mode="classic">Классика</button>
+        <button class="mode-btn" data-mode="blind">Вслепую</button>
+        <button class="mode-btn" data-mode="combo">Комбо</button>
     </div>
 
     <!-- Game Area -->
     <div class="game-area" id="gameArea">
-        <div class="timer" id="timer">0.00с</div>
-        <div class="progress" id="progress">Этап: 0/10</div>
+        <div class="timer" id="timer">0.00</div>
+        <div class="progress" id="progress">Этап: 0 / 10</div>
         
         <div class="combo-ribbon" id="comboRibbon"></div>
 
         <div class="target-display">
-            <div class="spell-icon-wrapper glass">
+            <div class="spell-icon-wrapper">
                 <img src="" alt="Spell" class="spell-icon" id="spellIcon" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
                 <div class="spell-fallback" id="spellFallback">INVOKER</div>
             </div>
@@ -386,12 +668,12 @@
     <!-- Result Modal -->
     <div class="modal-overlay" id="resultModal">
         <div class="modal glass">
-            <h2 id="resultTitle">Победа!</h2>
-            <div class="stat-row"><span>Время:</span><span id="resTime">0.00с</span></div>
-            <div class="stat-row"><span>Ошибки:</span><span id="resErrors">0</span></div>
-            <div class="stat-row"><span>Соперник:</span><span id="resOpponent">Bot (18.5с)</span></div>
-            <div class="stat-row" style="color: var(--invoke);"><span>Изменение ELO:</span><span id="resElo">+20</span></div>
-            <button class="btn-primary" id="challengeBtn">⚔️ Вызвать друга</button>
+            <h2 id="resultTitle">Результат</h2>
+            <div class="stat-row"><span>Время</span><span id="resTime">0.00с</span></div>
+            <div class="stat-row"><span>Ошибки</span><span id="resErrors">0</span></div>
+            <div class="stat-row"><span>Соперник</span><span id="resOpponent">Bot (18.5с)</span></div>
+            <div class="stat-row" style="color: var(--invoke); border-bottom: none;"><span>Изменение ELO</span><span id="resElo">+20</span></div>
+            <button class="btn-primary" id="challengeBtn">Вызвать друга</button>
             <button class="btn-secondary" id="restartBtn">Играть снова</button>
         </div>
     </div>
@@ -399,9 +681,13 @@
     <!-- Leaderboard Modal -->
     <div class="modal-overlay" id="lbModal">
         <div class="modal glass">
-            <h2>🏆 Топ-50 Архонтов</h2>
-            <div id="lbList" style="margin-top: 16px;"></div>
-            <button class="btn-secondary" onclick="document.getElementById('lbModal').classList.remove('active')">Закрыть</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                <h2 style="margin:0; text-align:left;">Таблица лидеров</h2>
+                <div class="icon-btn" onclick="document.getElementById('lbModal').classList.remove('active')" style="width:32px; height:32px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </div>
+            </div>
+            <div id="lbList" style="margin-top: 8px;"></div>
         </div>
     </div>
 
@@ -464,7 +750,7 @@
                 const parts = param.split('_');
                 state.opponentTime = parseFloat(parts[1]) || 15.0;
                 state.opponentName = parts[2] || "Friend";
-                state.mode = 'classic'; // Force classic for duel
+                state.mode = 'classic';
             }
         }
 
@@ -515,7 +801,6 @@
             document.getElementById('userElo').textContent = state.elo;
             document.getElementById('userRank').textContent = getRank(state.elo);
             
-            // Orbs
             for (let i = 0; i < 3; i++) {
                 const orb = document.getElementById(`orb${i+1}`);
                 orb.className = 'orb';
@@ -552,7 +837,7 @@
             state.startTime = Date.now();
             state.timerInterval = setInterval(() => {
                 const t = ((Date.now() - state.startTime) / 1000).toFixed(2);
-                document.getElementById('timer').textContent = t + 'с';
+                document.getElementById('timer').textContent = t;
             }, 50);
             updateUI();
         }
@@ -577,10 +862,9 @@
             }
             
             document.getElementById('progress').textContent = state.mode === 'combo' 
-                ? `Связка: ${state.currentIndex + 1}/${state.queue.length}` 
-                : `Этап: ${state.currentIndex + 1}/${state.queue.length}`;
+                ? `Связка: ${state.currentIndex + 1} / ${state.queue.length}` 
+                : `Этап: ${state.currentIndex + 1} / ${state.queue.length}`;
                 
-            // Update combo ribbon
             if (state.mode === 'combo') {
                 document.querySelectorAll('.combo-step').forEach((el, i) => {
                     el.classList.remove('active', 'done');
@@ -617,18 +901,16 @@
             const sortedTarget = target.keys.split('').sort().join('');
             
             if (sortedOrbs === sortedTarget) {
-                // Success
                 sounds.invoke();
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
                 document.getElementById('gameArea').classList.add('flash-success');
-                setTimeout(() => document.getElementById('gameArea').classList.remove('flash-success'), 300);
+                setTimeout(() => document.getElementById('gameArea').classList.remove('flash-success'), 400);
                 
                 state.currentIndex++;
                 state.orbs = [];
                 updateUI();
                 loadTarget();
             } else {
-                // Error
                 sounds.error();
                 if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
                 state.errors++;
@@ -642,7 +924,6 @@
             clearInterval(state.timerInterval);
             const finalTime = parseFloat(((Date.now() - state.startTime) / 1000).toFixed(2));
             
-            // ELO Calculation
             let eloChange = 0;
             const isWin = finalTime < state.opponentTime;
             if (state.mode === 'classic') {
@@ -653,25 +934,21 @@
                 eloChange = isWin ? 25 : -15;
             }
             
-            // Bonus for zero errors
             if (state.errors === 0) eloChange += 10;
             
             state.elo = Math.max(0, state.elo + eloChange);
             localStorage.setItem('invoker_elo', state.elo);
             updateUI();
             
-            // Save to Supabase
             saveScore(user.first_name, state.elo, finalTime, state.mode);
             
-            // Show Results
             document.getElementById('resTime').textContent = finalTime + 'с';
             document.getElementById('resErrors').textContent = state.errors;
             document.getElementById('resOpponent').textContent = `${state.opponentName} (${state.opponentTime}с)`;
             document.getElementById('resElo').textContent = (eloChange >= 0 ? '+' : '') + eloChange;
             document.getElementById('resElo').style.color = eloChange >= 0 ? 'var(--success)' : 'var(--danger)';
-            document.getElementById('resultTitle').textContent = isWin ? '🏆 Победа!' : '⚔️ Поражение';
+            document.getElementById('resultTitle').textContent = isWin ? 'Победа' : 'Поражение';
             
-            // Challenge Link
             const shareText = `Я прокастил Инвокера за ${finalTime}с с ${state.errors} ошибками! Сможешь лучше?`;
             const shareUrl = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/invoker_arena_bot?start=duel_' + finalTime + '_' + user.first_name)}&text=${encodeURIComponent(shareText)}`;
             document.getElementById('challengeBtn').onclick = () => tg.openTelegramLink(shareUrl);
@@ -698,17 +975,16 @@
 
         async function loadLeaderboard() {
             const list = document.getElementById('lbList');
-            list.innerHTML = '<div style="text-align:center;padding:20px;">Загрузка...</div>';
+            list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-secondary);">Загрузка...</div>';
             
             if (!SUPABASE_URL || !SUPABASE_KEY) {
-                // Fallback Demo Data
                 const demo = [
                     { name: "Dendi", elo: 3500, time: 12.5 },
                     { name: "SumaiL", elo: 3450, time: 13.1 },
                     { name: "Topson", elo: 3200, time: 14.2 },
                     { name: "Quinn", elo: 3100, time: 14.8 },
                     { name: "Yatoro", elo: 2950, time: 15.5 },
-                    { name: user.first_name, elo: state.elo, time: 99.9 } // User placeholder
+                    { name: user.first_name, elo: state.elo, time: 99.9 }
                 ].sort((a,b) => b.elo - a.elo).slice(0, 10);
                 
                 renderLB(demo);
@@ -722,7 +998,7 @@
                 const data = await res.json();
                 renderLB(data.length ? data : [{ name: "No data", elo: 0, time: 0 }]);
             } catch (e) {
-                list.innerHTML = '<div style="text-align:center;color:var(--danger)">Ошибка загрузки</div>';
+                list.innerHTML = '<div style="text-align:center;color:var(--danger);padding:20px;">Ошибка загрузки</div>';
             }
         }
 
@@ -764,7 +1040,9 @@
 
         document.getElementById('soundToggle').addEventListener('click', () => {
             state.soundEnabled = !state.soundEnabled;
-            document.getElementById('soundToggle').textContent = state.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundToggle').innerHTML = state.soundEnabled 
+                ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>'
+                : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
             initAudio();
         });
 
