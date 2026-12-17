@@ -3,98 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Invoker Elo Arena</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <title>Invoker Arena</title>
+  <script src="https://telegram.org"></script>
   <style>
     :root {
-      --bg: #0b0e17; --surface: #131826; --glass: rgba(255,255,255,0.06);
-      --border: rgba(255,255,255,0.1); --text: #f8fafc; --muted: #94a3b8;
+      --bg: #0c1017; --card: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.08);
+      --text: #f1f5f9; --muted: #64748b;
       --q: #38bdf8; --w: #e879f9; --e: #fb923c; --r: #facc15;
       --win: #34d399; --lose: #f87171;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at 50% 0%, #1e293b 0%, var(--bg) 70%);
+      background: radial-gradient(circle at 50% 25%, #162032 0%, var(--bg) 75%);
       color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       height: 100dvh; max-height: 100dvh; overflow: hidden;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 10px 12px 14px;
+      padding: 10px 14px 12px;
     }
     .header {
       display: flex; justify-content: space-between; align-items: center;
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 10px 14px; border-radius: 16px;
     }
-    .profile { display: flex; align-items: center; gap: 10px; }
+    .profile { display: flex; align-items: center; gap: 12px; }
     .avatar {
-      width: 36px; height: 36px; border-radius: 10px; background: rgba(250,204,21,0.15);
-      border: 1px solid var(--r); color: var(--r); font-weight: 800;
+      width: 38px; height: 38px; border-radius: 11px; background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border); color: var(--text); font-weight: 700;
       display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
-    .uname { font-weight: 700; font-size: 14px; }
-    .urank { font-size: 11px; color: var(--muted); }
+    .uname { font-weight: 700; font-size: 15px; }
+    .urank { font-size: 12px; color: var(--muted); margin-top: 2px; }
     .urank span { color: var(--r); font-weight: 700; }
-    .h-actions { display: flex; gap: 6px; }
+    .h-actions { display: flex; gap: 8px; }
     .icon-btn {
-      background: var(--glass); border: 1px solid var(--border); color: var(--text);
-      width: 34px; height: 34px; border-radius: 10px; font-size: 15px; cursor: pointer;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: #cbd5e1;
+      width: 38px; height: 38px; border-radius: 11px; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
     }
     .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-      background: var(--surface); border: 1px solid var(--border);
-      padding: 4px; border-radius: 12px; margin-top: 8px;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: var(--card); border: 1px solid var(--border);
+      padding: 4px; border-radius: 14px; margin-top: 10px;
     }
     .tab {
-      background: transparent; border: none; color: var(--muted); padding: 7px 4px;
-      border-radius: 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+      background: transparent; border: none; color: #94a3b8; padding: 9px 4px;
+      border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px;
+      text-transform: uppercase; cursor: pointer; transition: 0.15s;
     }
-    .tab.active { background: rgba(250,204,21,0.18); color: var(--r); }
+    .tab.active { background: rgba(255,255,255,0.07); color: var(--r); }
     .arena {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 10px; text-align: center; min-height: 0;
+      gap: 12px; text-align: center; min-height: 0;
     }
-    .timer { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
-    .progress { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 14px 18px; width: 100%; max-width: 340px;
-      display: flex; flex-direction: column; align-items: center; transition: 0.15s;
-    }
-    .card.shake { animation: shake 0.3s; border-color: var(--lose); }
-    .card.flash { border-color: var(--win); box-shadow: 0 0 20px rgba(52,211,153,0.2); }
-    @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+    .timer { font-size: 40px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1; }
+    .progress { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
+    .spell-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
+    .spell-box.shake { animation: shake 0.3s; }
+    @keyframes shake { 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
     .spell-icon {
-      width: 64px; height: 64px; border-radius: 14px; border: 2px solid var(--border);
-      margin-bottom: 8px; object-fit: cover; background: #1e293b;
+      width: 84px; height: 84px; border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
+      margin-bottom: 12px; object-fit: cover; background: #1e293b;
     }
-    .combo-row { display: flex; gap: 6px; margin-bottom: 8px; }
-    .c-step { width: 40px; height: 40px; border-radius: 9px; border: 2px solid transparent; opacity: 0.4; }
-    .c-step.active { opacity: 1; border-color: var(--r); transform: scale(1.08); }
+    .combo-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .c-step { width: 46px; height: 46px; border-radius: 12px; border: 2px solid transparent; opacity: 0.35; transition: 0.15s; }
+    .c-step.active { opacity: 1; border-color: var(--r); transform: scale(1.1); box-shadow: 0 0 15px rgba(250,204,21,0.3); }
     .c-step.done { opacity: 0.85; border-color: var(--win); }
-    .spell-name { font-size: 20px; font-weight: 800; }
-    .spell-hint { font-size: 13px; color: var(--muted); margin-top: 4px; font-weight: 700; letter-spacing: 2px; }
-    .orbs { display: flex; gap: 12px; justify-content: center; }
+    .spell-name { font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
+    .spell-hint { font-size: 17px; font-weight: 800; letter-spacing: 5px; margin-top: 6px; min-height: 22px; }
+    .c-Q { color: var(--q); text-shadow: 0 0 12px rgba(56,189,248,0.4); }
+    .c-W { color: var(--w); text-shadow: 0 0 12px rgba(232,121,249,0.4); }
+    .c-E { color: var(--e); text-shadow: 0 0 12px rgba(251,146,60,0.4); }
+    .orbs { display: flex; gap: 14px; justify-content: center; margin-top: 4px; }
     .orb {
-      width: 42px; height: 42px; border-radius: 50%; background: var(--glass);
-      border: 2px dashed rgba(255,255,255,0.2); display: flex; align-items: center;
-      justify-content: center; font-weight: 800; font-size: 16px; transition: 0.1s;
+      width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.03);
+      border: 1.5px solid rgba(255,255,255,0.1); display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 17px; transition: 0.12s;
     }
-    .orb.Q { background: var(--q); border: none; color: #082f49; box-shadow: 0 0 14px var(--q); }
-    .orb.W { background: var(--w); border: none; color: #4a044e; box-shadow: 0 0 14px var(--w); }
-    .orb.E { background: var(--e); border: none; color: #431407; box-shadow: 0 0 14px var(--e); }
+    .orb.Q { background: var(--q); border-color: var(--q); color: #082f49; box-shadow: 0 0 18px rgba(56,189,248,0.5); }
+    .orb.W { background: var(--w); border-color: var(--w); color: #4a044e; box-shadow: 0 0 18px rgba(232,121,249,0.5); }
+    .orb.E { background: var(--e); border-color: var(--e); color: #431407; box-shadow: 0 0 18px rgba(251,146,60,0.5); }
     .start-btn {
-      background: linear-gradient(135deg, var(--r), #d97706); color: #0f172a;
-      border: none; border-radius: 14px; padding: 14px 28px; font-size: 16px;
-      font-weight: 800; cursor: pointer; width: 100%; max-width: 340px;
+      background: linear-gradient(135deg, #facc15, #eab308); color: #0f172a;
+      border: none; border-radius: 14px; padding: 13px 28px; font-size: 15px;
+      font-weight: 800; cursor: pointer; width: 100%; max-width: 280px;
       box-shadow: 0 6px 20px rgba(250,204,21,0.25);
     }
     .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .k-btn {
-      border: none; border-radius: 14px; height: 64px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; font-size: 22px; font-weight: 900;
+      border: none; border-radius: 14px; height: 58px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
       cursor: pointer; transition: transform 0.05s;
     }
-    .k-btn span { font-size: 10px; opacity: 0.75; font-weight: 700; }
+    .k-btn span { font-size: 10px; opacity: 0.7; font-weight: 700; }
     .k-btn:active { transform: scale(0.93); }
     .bq { background: var(--q); color: #082f49; }
     .bw { background: var(--w); color: #4a044e; }
@@ -105,10 +106,10 @@
       display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .m-card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-      padding: 18px; width: 100%; max-width: 350px; max-height: 80dvh; overflow-y: auto;
+      background: #131824; border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; width: 100%; max-width: 340px; max-height: 80dvh; overflow-y: auto;
     }
-    .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -118,8 +119,8 @@
       <div class="profile">
         <div class="avatar" id="uAvatar">P</div>
         <div>
-          <div class="uname" id="uName">Invoker</div>
-          <div class="urank"><span id="uRank">Archon</span> • <span id="uElo">1500</span> ELO</div>
+          <div class="uname" id="uName">Player</div>
+          <div class="urank"><span id="uRank">Archon</span> | <span id="uElo">1500</span> ELO</div>
         </div>
       </div>
       <div class="h-actions">
@@ -128,9 +129,9 @@
       </div>
     </div>
     <div class="tabs">
-      <button class="tab active" id="t-classic" onclick="setMode('classic')">⚔️ Классика</button>
-      <button class="tab" id="t-blind" onclick="setMode('blind')">👁 Вслепую x1.5</button>
-      <button class="tab" id="t-combo" onclick="setMode('combo')">🔥 Комбо</button>
+      <button class="tab active" id="t-classic" onclick="setMode('classic')">КЛАССИКА</button>
+      <button class="tab" id="t-blind" onclick="setMode('blind')">ВСЛЕПУЮ</button>
+      <button class="tab" id="t-combo" onclick="setMode('combo')">КОМБО</button>
     </div>
   </div>
 
@@ -139,11 +140,11 @@
       <div class="timer" id="timer">0.00</div>
       <div class="progress" id="progress">ГОТОВ К МАТЧУ</div>
     </div>
-    <div class="card" id="card">
+    <div class="spell-box" id="card">
       <img class="spell-icon hidden" id="sIcon" src="" alt="" />
       <div class="combo-row hidden" id="cRow"></div>
-      <div class="spell-name" id="sName">Invoker Elo Arena</div>
-      <div class="spell-hint" id="sHint" style="letter-spacing:0;">Нажми кнопку ниже, чтобы начать</div>
+      <div class="spell-name" id="sName">Invoker Arena</div>
+      <div class="spell-hint" id="sHint" style="letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;">Нажми кнопку ниже для старта</div>
     </div>
     <div class="orbs">
       <div class="orb" id="o0"></div>
@@ -167,23 +168,26 @@
       <div class="row"><span>Соперник</span><b id="resEnemy">15.00с</b></div>
       <div class="row"><span>Ошибки</span><b id="resErr">0</b></div>
       <div class="row" style="border:none;"><span>Рейтинг</span><b id="resElo">+20 ELO</b></div>
-      <button class="start-btn" style="margin-top:12px;" onclick="closeRes(); startGame();">Играть снова</button>
-      <button class="start-btn" style="margin-top:8px; background:#3b82f6; color:#fff;" onclick="shareDuel()">⚔️ Вызвать друга</button>
+      <button class="start-btn" style="margin-top:12px; max-width:100%;" onclick="closeRes(); startGame();">Играть снова</button>
+      <button class="start-btn" style="margin-top:8px; max-width:100%; background:#3b82f6; color:#fff;" onclick="shareDuel()">⚔️ Вызвать друга</button>
     </div>
   </div>
 
   <div class="modal hidden" id="topModal">
     <div class="m-card">
-      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-        <b>🏆 Таблица лидеров</b>
-        <button class="icon-btn" style="width:28px; height:28px;" onclick="document.getElementById('topModal').classList.add('hidden')">✕</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <b>🏆 Топ-50 игроков (ELO)</b>
+        <button class="icon-btn" style="width:30px; height:30px;" onclick="document.getElementById('topModal').classList.add('hidden')">✕</button>
       </div>
       <div id="topList"></div>
     </div>
   </div>
 <script>
+  const SUPABASE_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
+  const SUPABASE_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
+
   const tg = window.Telegram?.WebApp;
-  let uName = "Invoker", uId = "local", friendDuel = null;
+  let uName = "Player", uId = "local_" + Math.floor(Math.random()*10000), friendDuel = null;
   if (tg) {
     tg.ready(); tg.expand();
     const u = tg.initDataUnsafe?.user;
@@ -220,8 +224,11 @@
     { title: "Соло-килл Санстрайк", s: ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"] }
   ];
 
-  let mode = 'classic', elo = parseInt(localStorage.getItem('inv_elo') || '1500');
+  let mode = 'classic', elo = parseInt(localStorage.getItem('inv_elo') || '1500'), bestTime = null;
   let orbs = [], queue = [], idx = 0, t0 = 0, tInt = null, playing = false, errs = 0, lastT = 0, snd = true, actx = null;
+
+  document.getElementById('sIcon').src = CDN + "invoke.png";
+  document.getElementById('sIcon').classList.remove('hidden');
 
   function beep(f, type = 'sine', d = 0.08) {
     if (!snd) return;
@@ -241,15 +248,51 @@
   }
   updateRank();
 
+  async function syncProfile() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?id=eq.${uId}&select=*`, {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+      });
+      const rows = await res.json();
+      if (rows && rows.length > 0) {
+        elo = rows[0].elo; bestTime = rows[0].best_time;
+        localStorage.setItem('inv_elo', elo); updateRank();
+      } else {
+        await saveCloud();
+      }
+    } catch (e) {}
+  }
+  syncProfile();
+
+  async function saveCloud() {
+    try {
+      await fetch(`${SUPABASE_URL}/rest/v1/players`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates'
+        },
+        body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: bestTime })
+      });
+    } catch (e) {}
+  }
+
   function setMode(m) {
     if (playing) return;
     mode = m;
     document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
     document.getElementById('t-' + m).classList.add('active');
-    document.getElementById('sIcon').classList.add('hidden');
+    document.getElementById('sIcon').src = CDN + "invoke.png";
+    document.getElementById('sIcon').classList.remove('hidden');
     document.getElementById('cRow').classList.add('hidden');
-    document.getElementById('sName').innerText = m === 'classic' ? 'Классика (Elo)' : m === 'blind' ? 'Вслепую (x1.5)' : 'Комбо-прокасты';
-    document.getElementById('sHint').innerText = 'Нажми «Начать матч»';
+    document.getElementById('sName').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую (x1.5 ELO)' : 'Комбо-прокасты';
+    const h = document.getElementById('sHint');
+    h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;";
+    h.innerText = 'Нажми «Начать матч»';
+  }
+
+  function formatColoredRecipe(r) {
+    return r.split('').map(ch => `<span class="c-${ch}">${ch}</span>`).join(' ');
   }
 
   function startGame() {
@@ -269,19 +312,20 @@
     t0 = performance.now();
     tInt = setInterval(() => document.getElementById('timer').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
   }
-
   function showStep() {
     const cur = queue[idx];
     document.getElementById('progress').innerText = `ЭТАП: ${idx + 1} / ${queue.length}`;
     document.getElementById('sName').innerText = cur.name;
-    const ic = document.getElementById('sIcon'), cr = document.getElementById('cRow');
+    const ic = document.getElementById('sIcon'), cr = document.getElementById('cRow'), h = document.getElementById('sHint');
     if (mode === 'combo') {
       ic.classList.add('hidden'); cr.classList.remove('hidden');
       cr.innerHTML = cur.steps.map((id, i) => `<img class="c-step ${i<cur.stepI?'done':i===cur.stepI?'active':''}" src="${CDN}${id}.png">`).join('');
-      document.getElementById('sHint').innerText = cur.cTitle;
+      h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:600;";
+      h.innerText = cur.cTitle;
     } else {
       cr.classList.add('hidden'); ic.src = `${CDN}${cur.id}.png`; ic.classList.remove('hidden');
-      document.getElementById('sHint').innerText = mode === 'blind' ? '???' : cur.r.split('').join(' ');
+      h.style = "letter-spacing:4px; font-size:18px; font-weight:800;";
+      h.innerHTML = mode === 'blind' ? '<span style="color:var(--muted)">? ? ?</span>' : formatColoredRecipe(cur.r);
     }
   }
 
@@ -307,7 +351,6 @@
     if ([...orbs].sort().join('') === queue[idx].r) {
       beep(880, 'triangle', 0.14);
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 200);
       idx++;
       if (idx >= queue.length) endGame(); else showStep();
     } else {
@@ -329,7 +372,9 @@
     const mult = mode === 'blind' ? 1.5 : 1;
     const diff = won ? Math.round(24 * mult) : -Math.round(18 / mult);
     elo = Math.max(100, elo + diff);
+    if (!bestTime || lastT < bestTime) bestTime = lastT;
     localStorage.setItem('inv_elo', elo); updateRank();
+    saveCloud();
 
     document.getElementById('resTitle').innerText = won ? '🏆 Победа!' : '💀 Поражение';
     document.getElementById('resTime').innerText = lastT.toFixed(2) + 'с';
@@ -349,12 +394,27 @@
     if (tg) tg.openTelegramLink("https://t.me" + `/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(txt)}`);
   }
 
-  function openTop() {
+  async function openTop() {
     document.getElementById('topModal').classList.remove('hidden');
-    document.getElementById('topList').innerHTML = `
-      <div class="row"><span>1. ${uName} (Ты)</span><b>${elo} ELO</b></div>
-      <div class="row"><span>2. Miracle-</span><b>2450 ELO</b></div>
-      <div class="row"><span>3. Sumiya</span><b>2180 ELO</b></div>`;
+    const list = document.getElementById('topList');
+    list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:12px;">Загрузка рейтинга...</div>';
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?select=*&order=elo.desc&limit=50`, {
+        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+      });
+      const data = await res.json();
+      if (!data || data.length === 0) {
+        list.innerHTML = `<div class="row"><span>1. ${uName}</span><b>${elo} ELO</b></div>`;
+        return;
+      }
+      list.innerHTML = data.map((p, i) => `
+        <div class="row">
+          <span><b>${i + 1}.</b> ${p.name}${p.id === uId ? ' (Ты)' : ''}</span>
+          <span style="color:var(--r); font-weight:700;">${p.elo} ELO</span>
+        </div>`).join('');
+    } catch (e) {
+      list.innerHTML = 'Ошибка загрузки таблицы';
+    }
   }
 
   document.addEventListener('keydown', e => {
