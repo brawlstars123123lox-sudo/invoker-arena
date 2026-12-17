@@ -271,18 +271,25 @@
     btn.disabled = false; btn.innerText = "Продолжить";
   }
 
-   async function initUser() {
-    await new Promise(r => setTimeout(r, 150));
+      async function initUser() {
     const tgUser = readTgUser();
     if (tgUser?.id) uId = "tg_" + tgUser.id;
 
     let autoName = "";
     if (tgUser?.username) {
       autoName = "@" + tgUser.username;
+    } else if (tgUser?.first_name) {
+      autoName = tgUser.first_name + (tgUser?.id ? (" #" + String(tgUser.id).slice(-4)) : "");
     } else if (tgUser?.id) {
       autoName = "@user" + tgUser.id;
     }
 
+    // 1. Сразу скрываем окно ввода ника и показываем профиль из кэша или Telegram
+    document.getElementById('nickModal').classList.add('hide');
+    const instantName = autoName || uName || ("@player" + Math.floor(1000 + Math.random() * 9000));
+    setActiveUser(instantName);
+
+    // 2. Тихая синхронизация с базой Supabase в фоне по tg_id
     if (tgUser?.id) {
       try {
         const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
@@ -290,9 +297,8 @@
         });
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
-          const finalName = tgUser.username ? ("@" + tgUser.username) : rows[0].name;
+          const finalName = autoName || rows[0].name;
           setActiveUser(finalName, rows[0].elo);
-          document.getElementById('nickModal').classList.add('hide');
           if (finalName !== rows[0].name) {
             fetch(`${SB_URL}/rest/v1/players`, {
               method: 'POST',
@@ -305,16 +311,15 @@
       } catch (e) {}
     }
 
-    const finalUser = autoName || uName || ("@player" + Math.floor(1000 + Math.random() * 9000));
-    setActiveUser(finalUser);
-    document.getElementById('nickModal').classList.add('hide');
+    // 3. Авторегистрация в базе, если игрок зашёл впервые
     fetch(`${SB_URL}/rest/v1/players`, {
       method: 'POST',
       headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-      body: JSON.stringify({ id: uId, name: finalUser, elo: elo })
+      body: JSON.stringify({ id: uId, name: instantName, elo: elo })
     }).catch(() => {});
   }
-  window.addEventListener('load', initUser);
+  initUser();
+
 
 
   const ICONS = {
