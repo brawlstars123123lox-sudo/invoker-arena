@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Invoker Elo Arena</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg: #0f111a; --card: #1a1d2d; --text: #f0f2f8; --muted: #8a92b2;
+      --q: #3b82f6; --w: #d946ef; --e: #f97316; --r: #eab308;
+      --win: #22c55e; --lose: #ef4444;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      display: flex; flex-direction: column; height: 100vh; justify-content: space-between;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card); padding: 12px 16px; border-radius: 14px;
+    }
+    .player-info { display: flex; flex-direction: column; }
+    .player-name { font-weight: 700; font-size: 16px; }
+    .player-rank { font-size: 12px; color: var(--r); font-weight: 600; }
+    .elo-badge {
+      background: rgba(234, 179, 8, 0.15); color: var(--r);
+      padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 15px;
+    }
+    .arena {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; text-align: center;
+    }
+    .stats-bar { display: flex; gap: 24px; font-size: 18px; font-weight: 700; color: var(--muted); }
+    .stats-bar span { color: var(--text); }
+    .target-card {
+      background: var(--card); border: 2px solid #2a2f4a; border-radius: 20px;
+      padding: 24px 32px; width: 100%; max-width: 340px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .spell-title { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+    .spell-hint { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .orbs-container { display: flex; gap: 14px; justify-content: center; height: 54px; align-items: center; }
+    .orb {
+      width: 48px; height: 48px; border-radius: 50%; background: #1e2235;
+      border: 2px dashed #363c5a; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px; transition: transform 0.1s, background 0.15s;
+    }
+    .orb.Q { background: var(--q); border: none; box-shadow: 0 0 15px var(--q); }
+    .orb.W { background: var(--w); border: none; box-shadow: 0 0 15px var(--w); }
+    .orb.E { background: var(--e); border: none; box-shadow: 0 0 15px var(--e); }
+    .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding-bottom: 10px; }
+    .btn {
+      border: none; border-radius: 16px; padding: 22px 0; font-size: 22px; font-weight: 900;
+      color: #fff; cursor: pointer; transition: transform 0.05s;
+    }
+    .btn:active { transform: scale(0.93); }
+    .btn-q { background: var(--q); }
+    .btn-w { background: var(--w); }
+    .btn-e { background: var(--e); }
+    .btn-r { background: var(--r); color: #111; }
+    .start-btn {
+      background: var(--win); color: #052e16; border: none; border-radius: 14px;
+      padding: 16px 28px; font-size: 18px; font-weight: 800; cursor: pointer; width: 100%; max-width: 340px;
+    }
+    .result-box { font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .elo-diff.plus { color: var(--win); font-weight: 800; }
+    .elo-diff.minus { color: var(--lose); font-weight: 800; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="player-info">
+      <div class="player-name" id="userName">Invoker Player</div>
+      <div class="player-rank" id="userRank">Archon</div>
+    </div>
+    <div class="elo-badge" id="userElo">1500 ELO</div>
+  </div>
+
+  <div class="arena">
+    <div class="stats-bar">
+      <div>Скилл: <span id="progress">0/10</span></div>
+      <div>Время: <span id="timer">0.00</span>с</div>
+    </div>
+    <div class="target-card" id="gameCard">
+      <div class="spell-title" id="spellName">Готов к дуэли?</div>
+      <div class="spell-hint" id="spellHint">Прокастуй 10 способностей быстрее соперника</div>
+    </div>
+    <div class="orbs-container" id="orbsBox">
+      <div class="orb" id="orb0"></div>
+      <div class="orb" id="orb1"></div>
+      <div class="orb" id="orb2"></div>
+    </div>
+    <div class="result-box hidden" id="resultBox"></div>
+    <button class="start-btn" id="startBtn" onclick="startGame()">Найти матч (1v1 Elo)</button>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-q" onclick="pressOrb('Q')">Q</button>
+    <button class="btn btn-w" onclick="pressOrb('W')">W</button>
+    <button class="btn btn-e" onclick="pressOrb('E')">E</button>
+    <button class="btn btn-r" onclick="invokeSpell()">R</button>
+  </div>
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    const user = tg.initDataUnsafe?.user;
+    if (user) document.getElementById('userName').innerText = user.first_name;
+  }
+
+  const SPELLS = [
+    { name: "Cold Snap", recipe: "QQQ" },
+    { name: "Ghost Walk", recipe: "QQW" },
+    { name: "Ice Wall", recipe: "EQQ" },
+    { name: "E.M.P.", recipe: "WWW" },
+    { name: "Tornado", recipe: "QWW" },
+    { name: "Alacrity", recipe: "EWW" },
+    { name: "Sun Strike", recipe: "EEE" },
+    { name: "Forge Spirit", recipe: "EEQ" },
+    { name: "Chaos Meteor", recipe: "EEW" },
+    { name: "Deafening Blast", recipe: "EQW" }
+  ];
+
+  let elo = parseInt(localStorage.getItem('invoker_elo') || '1500');
+  let orbs = [];
+  let queue = [];
+  let currentIndex = 0;
+  let startTime = 0;
+  let timerInterval = null;
+  let isPlaying = false;
+  let mistakes = 0;
+
+  function updateHeader() {
+    document.getElementById('userElo').innerText = `${elo} ELO`;
+    let rank = "Herald";
+    if (elo >= 1200) rank = "Crusader";
+    if (elo >= 1450) rank = "Archon";
+    if (elo >= 1700) rank = "Legend";
+    if (elo >= 2000) rank = "Ancient";
+    if (elo >= 2300) rank = "Divine";
+    if (elo >= 2600) rank = "Immortal";
+    document.getElementById('userRank').innerText = rank;
+  }
+  updateHeader();
+
+  function haptic(type = 'light') {
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
+  }
+
+  function startGame() {
+    isPlaying = true;
+    currentIndex = 0;
+    mistakes = 0;
+    orbs = [];
+    renderOrbs();
+
+    queue = [];
+    for (let i = 0; i < 10; i++) {
+      let next;
+      do {
+        next = SPELLS[Math.floor(Math.random() * SPELLS.length)];
+      } while (i > 0 && next.name === queue[i - 1].name);
+      queue.push(next);
+    }
+
+    document.getElementById('startBtn').classList.add('hidden');
+    document.getElementById('resultBox').classList.add('hidden');
+    showTarget();
+
+    startTime = performance.now();
+    timerInterval = setInterval(() => {
+      const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
+      document.getElementById('timer').innerText = elapsed;
+    }, 30);
+  }
+
+  function showTarget() {
+    const target = queue[currentIndex];
+    document.getElementById('progress').innerText = `${currentIndex}/10`;
+    document.getElementById('spellName').innerText = target.name;
+    document.getElementById('spellHint').innerText = `Комбинация: ${target.recipe.split('').join(' + ')}`;
+  }
+
+  function pressOrb(type) {
+    if (!isPlaying) return;
+    haptic('light');
+    if (orbs.length >= 3) orbs.shift();
+    orbs.push(type);
+    renderOrbs();
+  }
+
+  function renderOrbs() {
+    for (let i = 0; i < 3; i++) {
+      const el = document.getElementById(`orb${i}`);
+      el.className = 'orb';
+      el.innerText = orbs[i] || '';
+      if (orbs[i]) el.classList.add(orbs[i]);
+    }
+  }
+
+  function invokeSpell() {
+    if (!isPlaying) return;
+    const currentRecipe = [...orbs].sort().join('');
+    const target = queue[currentIndex];
+
+    if (currentRecipe === target.recipe) {
+      haptic('medium');
+      currentIndex++;
+      if (currentIndex >= queue.length) {
+        finishGame();
+      } else {
+        showTarget();
+      }
+    } else {
+      mistakes++;
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      document.getElementById('gameCard').style.borderColor = '#ef4444';
+      setTimeout(() => document.getElementById('gameCard').style.borderColor = '#2a2f4a', 200);
+    }
+  }
+
+  function finishGame() {
+    isPlaying = false;
+    clearInterval(timerInterval);
+    const totalTime = (performance.now() - startTime) / 1000;
+    document.getElementById('progress').innerText = `10/10`;
+    document.getElementById('timer').innerText = totalTime.toFixed(2);
+
+    const baseEnemyTime = Math.max(5.5, 22 - (elo - 1000) * 0.008);
+    const enemyTime = +(baseEnemyTime + (Math.random() * 2.4 - 1.2)).toFixed(2);
+    const won = totalTime < enemyTime;
+
+    const kFactor = 32;
+    const delta = won ? Math.round(kFactor * 0.8) : -Math.round(kFactor * 0.7);
+    elo = Math.max(100, elo + delta);
+    localStorage.setItem('invoker_elo', elo);
+    updateHeader();
+
+    document.getElementById('spellName').innerText = won ? "ПОБЕДА!" : "ПОРАЖЕНИЕ";
+    document.getElementById('spellHint').innerText = `Ошибок при нажатии R: ${mistakes}`;
+
+    const resBox = document.getElementById('resultBox');
+    resBox.classList.remove('hidden');
+    resBox.innerHTML = `
+      Твоё время: <b>${totalTime.toFixed(2)}с</b> | Соперник: <b>${enemyTime}с</b><br/>
+      Рейтинг: <span class="elo-diff ${won ? 'plus' : 'minus'}">${delta > 0 ? '+' + delta : delta} ELO</span>
+    `;
+
+    const btn = document.getElementById('startBtn');
+    btn.innerText = "Играть снова";
+    btn.classList.remove('hidden');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const key = e.key.toLowerCase();
+    if (key === 'q' || key === 'й') pressOrb('Q');
+    if (key === 'w' || key === 'ц') pressOrb('W');
+    if (key === 'e' || key === 'у') pressOrb('E');
+    if (key === 'r' || key === 'к') invokeSpell();
+  });
+</script>
+</body>
+</html>
