@@ -225,9 +225,8 @@
   let uId = tgUser?.id ? ("tg_" + tgUser.id) : (localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999)));
 
   function getTgDisplayName() {
-    if (!tgUser) return "";
-    if (tgUser.username) return "@" + tgUser.username;
-    return [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
+    if (!tgUser || !tgUser.username) return "";
+    return "@" + tgUser.username;
   }
 
   function setActiveUser(name, newElo) {
@@ -249,7 +248,8 @@
     const inp = document.getElementById('nickInp');
     const err = document.getElementById('nickErr');
     const btn = document.getElementById('nickSaveBtn');
-    const val = inp.value.trim();
+      let val = inp.value.trim();
+    if (val && !val.startsWith('@')) val = '@' + val;
 
     if (val.length < 3) { err.innerText = "Минимум 3 символа"; return; }
     btn.disabled = true; btn.innerText = "Сохранение..."; err.innerText = "";
