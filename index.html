@@ -275,9 +275,15 @@
 
   if (uName) {
     setActiveUser(uName);
+    fetch(`${SB_URL}/rest/v1/players`, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: uId, name: uName, elo: elo })
+    }).catch(() => {});
   } else {
     document.getElementById('nickModal').classList.remove('hide');
   }
+
 
   const ICONS = {
     def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
