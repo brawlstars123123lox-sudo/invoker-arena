@@ -6,393 +6,236 @@
   <title>Invoker Arena</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg: #000000;
-      --surface: rgba(28, 28, 30, 0.78);
-      --surface-solid: #1c1c1e;
-      --border: rgba(255, 255, 255, 0.12);
-      --text: #ffffff;
-      --muted: #8e8e93;
-      --q: #0a84ff;
-      --w: #bf5af2;
-      --e: #ff9f0a;
-      --r: #ffd60a;
-      --win: #30d158;
-      --lose: #ff453a;
-    }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at 50% 0%, #1c1c24 0%, #000000 75%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
-      height: 100dvh; max-height: 100dvh; overflow: hidden;
-      display: flex; flex-direction: column; justify-content: space-between;
+      background: #000; color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+      height: 100dvh; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
       padding: 12px 16px 14px;
-      -webkit-font-smoothing: antialiased;
     }
-    .header {
+    .top-bar {
       display: flex; justify-content: space-between; align-items: center;
-      background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      border: 0.5px solid var(--border); padding: 10px 14px; border-radius: 18px;
+      background: #1c1c1e; border: 0.5px solid rgba(255,255,255,0.12); padding: 10px 14px; border-radius: 16px;
     }
-    .profile { display: flex; align-items: center; gap: 11px; }
-    .avatar {
-      width: 36px; height: 36px; border-radius: 50%;
-      background: linear-gradient(180deg, #3a3a3c, #2c2c2e);
-      border: 0.5px solid var(--border); color: var(--text);
-      font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    .user { display: flex; align-items: center; gap: 10px; }
+    .ava {
+      width: 34px; height: 34px; border-radius: 50%; background: #2c2c2e;
+      display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px;
     }
-    .uname { font-weight: 600; font-size: 15px; letter-spacing: -0.2px; }
-    .urank { font-size: 12px; color: var(--muted); margin-top: 1px; font-weight: 500; }
-    .urank span { color: var(--text); font-weight: 600; }
-    .h-actions { display: flex; gap: 8px; }
-    .icon-btn {
-      background: rgba(255, 255, 255, 0.08); border: none; color: var(--text);
-      width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; transition: 0.15s;
+    .name { font-size: 15px; font-weight: 600; }
+    .rank { font-size: 12px; color: #8e8e93; }
+    .rank b { color: #fff; }
+    .top-btn {
+      background: rgba(255,255,255,0.08); border: none; color: #fff; padding: 7px 12px;
+      border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.15); }
-    .segmented {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      background: rgba(118, 118, 128, 0.24); padding: 2px; border-radius: 10px; margin-top: 10px;
+    .seg {
+      display: grid; grid-template-columns: repeat(3, 1fr); background: rgba(118,118,128,0.24);
+      padding: 2px; border-radius: 10px; margin-top: 10px;
     }
-    .seg-btn {
-      background: transparent; border: none; color: var(--muted); padding: 6px 4px;
-      border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: -0.1px;
-      cursor: pointer; transition: 0.2s;
+    .seg button {
+      background: transparent; border: none; color: #8e8e93; padding: 6px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
     }
-    .seg-btn.active {
-      background: #3a3a3c; color: var(--text);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    .seg button.act { background: #3a3a3c; color: #fff; }
+    .mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+    .timer { font-size: 46px; font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1; }
+    .step { font-size: 11px; color: #8e8e93; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+    .art {
+      width: 84px; height: 84px; border-radius: 20px; background: #1c1c1e;
+      border: 0.5px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
     }
-    .arena {
-      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 14px; text-align: center; min-height: 0;
-    }
-    .timer {
-      font-size: 46px; font-weight: 200; font-variant-numeric: tabular-nums;
-      letter-spacing: -1.5px; line-height: 1;
-    }
-    .progress {
-      font-size: 11px; color: var(--muted); font-weight: 600;
-      letter-spacing: 1.2px; text-transform: uppercase; margin-top: 4px;
-    }
-    .spell-stage {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 4px 0; transition: transform 0.15s;
-    }
-    .spell-stage.shake { animation: shake 0.28s; }
-    @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
-    .spell-art {
-      width: 88px; height: 88px; border-radius: 22px;
-      border: 0.5px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
-      margin-bottom: 14px; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(145deg, #242428, #141416);
-      transition: 0.2s;
-    }
-    .combo-row { display: flex; gap: 8px; margin-bottom: 14px; }
-    .c-step {
-      width: 48px; height: 48px; border-radius: 13px; border: 1.5px solid rgba(255,255,255,0.1);
-      opacity: 0.35; transition: 0.18s; display: flex; align-items: center; justify-content: center;
-      background: #1c1c1e;
-    }
-    .c-step.active { opacity: 1; border-color: var(--text); transform: scale(1.08); }
-    .c-step.done { opacity: 0.85; border-color: var(--win); }
-    .spell-name { font-size: 24px; font-weight: 600; letter-spacing: -0.4px; }
-    .spell-hint { font-size: 15px; font-weight: 600; letter-spacing: 5px; margin-top: 6px; min-height: 20px; }
-    .c-Q { color: var(--q); }
-    .c-W { color: var(--w); }
-    .c-E { color: var(--e); }
-    .orbs { display: flex; gap: 14px; justify-content: center; margin-top: 2px; }
+    .sname { font-size: 23px; font-weight: 600; }
+    .shint { font-size: 15px; font-weight: 600; letter-spacing: 4px; min-height: 20px; color: #8e8e93; }
+    .cQ { color: #0a84ff; } .cW { color: #bf5af2; } .cE { color: #ff9f0a; }
+    .orbs { display: flex; gap: 12px; }
     .orb {
-      width: 46px; height: 46px; border-radius: 50%;
-      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 600; font-size: 16px; transition: 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+      width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-weight: 600;
     }
-    .orb.Q { background: var(--q); border-color: var(--q); color: #fff; box-shadow: 0 0 20px rgba(10, 132, 255, 0.45); }
-    .orb.W { background: var(--w); border-color: var(--w); color: #fff; box-shadow: 0 0 20px rgba(191, 90, 242, 0.45); }
-    .orb.E { background: var(--e); border-color: var(--e); color: #fff; box-shadow: 0 0 20px rgba(255, 159, 10, 0.45); }
-    .primary-btn {
-      background: #ffffff; color: #000000; border: none; border-radius: 14px;
-      padding: 14px 24px; font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
-      cursor: pointer; width: 100%; max-width: 280px; transition: 0.15s;
+    .orb.Q { background: #0a84ff; border-color: #0a84ff; }
+    .orb.W { background: #bf5af2; border-color: #bf5af2; }
+    .orb.E { background: #ff9f0a; border-color: #ff9f0a; }
+    .btn-go {
+      background: #fff; color: #000; border: none; border-radius: 14px; padding: 14px 24px;
+      font-size: 15px; font-weight: 600; width: 100%; max-width: 260px; cursor: pointer;
     }
-    .primary-btn:active { transform: scale(0.97); opacity: 0.9; }
-    .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .k-btn {
-      background: var(--surface-solid); border: 0.5px solid var(--border);
-      border-radius: 16px; height: 60px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; font-size: 20px; font-weight: 600;
-      color: var(--text); cursor: pointer; transition: 0.08s; position: relative; overflow: hidden;
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .key {
+      background: #1c1c1e; border: 0.5px solid rgba(255,255,255,0.12); border-radius: 16px;
+      height: 60px; color: #fff; font-size: 20px; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
     }
-    .k-btn::after {
-      content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 3px; border-radius: 3px 3px 0 0;
-    }
-    .bq::after { background: var(--q); }
-    .bw::after { background: var(--w); }
-    .be::after { background: var(--e); }
-    .br::after { background: var(--r); }
-    .k-btn span { font-size: 10px; color: var(--muted); font-weight: 500; margin-top: 1px; }
-    .k-btn:active { transform: scale(0.94); background: #2c2c2e; }
+    .key small { font-size: 10px; color: #8e8e93; font-weight: 500; }
+    .key:active { background: #2c2c2e; transform: scale(0.95); }
+    .kQ { border-bottom: 3px solid #0a84ff; } .kW { border-bottom: 3px solid #bf5af2; }
+    .kE { border-bottom: 3px solid #ff9f0a; } .kR { border-bottom: 3px solid #ffd60a; }
     .modal {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
-    .m-card {
-      background: #1c1c1e; border: 0.5px solid var(--border); border-radius: 22px;
-      padding: 20px; width: 100%; max-width: 340px; max-height: 80dvh; overflow-y: auto;
-    }
-    .row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
-    .hidden { display: none !important; }
+    .mcard { background: #1c1c1e; border-radius: 20px; padding: 20px; width: 100%; max-width: 330px; }
+    .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid rgba(255,255,255,0.1); font-size: 14px; }
+    .hide { display: none !important; }
   </style>
 </head>
 <body>
   <div>
-    <div class="header">
-      <div class="profile">
-        <div class="avatar" id="uAvatar">P</div>
+    <div class="top-bar">
+      <div class="user">
+        <div class="ava" id="ava">P</div>
         <div>
-          <div class="uname" id="uName">Player</div>
-          <div class="urank"><span id="uRank">Archon</span> · <span id="uElo">1500</span> ELO</div>
+          <div class="name" id="uname">Player</div>
+          <div class="rank"><span id="urank">Archon</span> · <b id="uelo">1500</b> ELO</div>
         </div>
       </div>
-      <div class="h-actions">
-        <button class="icon-btn" id="sndBtn" onclick="toggleSound()" aria-label="Sound">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
-        </button>
-        <button class="icon-btn" onclick="openTop()" aria-label="Leaderboard">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-        </button>
-      </div>
+      <button class="top-btn" onclick="showTop()">Рейтинг</button>
     </div>
-    <div class="segmented">
-      <button class="seg-btn active" id="t-classic" onclick="setMode('classic')">Классика</button>
-      <button class="seg-btn" id="t-blind" onclick="setMode('blind')">Вслепую</button>
-      <button class="seg-btn" id="t-combo" onclick="setMode('combo')">Комбо</button>
+    <div class="seg">
+      <button class="act" id="m-classic" onclick="setM('classic')">Классика</button>
+      <button id="m-blind" onclick="setM('blind')">Вслепую</button>
+      <button id="m-combo" onclick="setM('combo')">Комбо</button>
     </div>
   </div>
 
-  <div class="arena">
+  <div class="mid">
     <div>
-      <div class="timer" id="timer">0.00</div>
-      <div class="progress" id="progress">Ожидание старта</div>
+      <div class="timer" id="tm">0.00</div>
+      <div class="step" id="st">Ожидание старта</div>
     </div>
-    <div class="spell-stage" id="card">
-      <div class="spell-art" id="sArt"></div>
-      <div class="combo-row hidden" id="cRow"></div>
-      <div class="spell-name" id="sName">Invoker Arena</div>
-      <div class="spell-hint" id="sHint" style="letter-spacing:0; font-size:13px; color:var(--muted); font-weight:400;">Тренировка скорости и точности</div>
-    </div>
-    <div class="orbs">
-      <div class="orb" id="o0"></div>
-      <div class="orb" id="o1"></div>
-      <div class="orb" id="o2"></div>
-    </div>
-    <button class="primary-btn" id="startBtn" onclick="startGame()">Начать</button>
+    <div class="art" id="art"></div>
+    <div class="sname" id="sn">Invoker Arena</div>
+    <div class="shint" id="sh" style="letter-spacing:0;font-size:13px;font-weight:400;">Нажмите «Начать» для старта</div>
+    <div class="orbs"><div class="orb" id="o0"></div><div class="orb" id="o1"></div><div class="orb" id="o2"></div></div>
+    <button class="btn-go" id="go" onclick="start()">Начать</button>
   </div>
 
-  <div class="controls">
-    <button class="k-btn bq" onclick="tapOrb('Q')">Q<span>Й</span></button>
-    <button class="k-btn bw" onclick="tapOrb('W')">W<span>Ц</span></button>
-    <button class="k-btn be" onclick="tapOrb('E')">E<span>У</span></button>
-    <button class="k-btn br" onclick="tapInvoke()">R<span>К</span></button>
+  <div class="keys">
+    <button class="key kQ" onclick="orb('Q')">Q<small>Й</small></button>
+    <button class="key kW" onclick="orb('W')">W<small>Ц</small></button>
+    <button class="key kE" onclick="orb('E')">E<small>У</small></button>
+    <button class="key kR" onclick="inv()">R<small>К</small></button>
   </div>
 
-  <div class="modal hidden" id="resModal">
-    <div class="m-card" style="text-align:center;">
-      <h3 id="resTitle" style="font-size:20px; font-weight:600; margin-bottom:14px;">Матч завершён</h3>
-      <div class="row"><span style="color:var(--muted)">Время</span><b id="resTime">0.00с</b></div>
-      <div class="row"><span style="color:var(--muted)">Соперник</span><b id="resEnemy">15.00с</b></div>
-      <div class="row"><span style="color:var(--muted)">Ошибки</span><b id="resErr">0</b></div>
-      <div class="row" style="border:none;"><span style="color:var(--muted)">Рейтинг</span><b id="resElo">+20 ELO</b></div>
-      <button class="primary-btn" style="margin-top:14px; max-width:100%;" onclick="closeRes(); startGame();">Играть снова</button>
-      <button class="primary-btn" style="margin-top:8px; max-width:100%; background:#2c2c2e; color:#fff;" onclick="shareDuel()">Вызвать друга</button>
+  <div class="modal hide" id="res">
+    <div class="mcard" style="text-align:center;">
+      <h3 id="rt" style="margin-bottom:12px;">Финиш</h3>
+      <div class="row"><span>Время</span><b id="rv">0.00с</b></div>
+      <div class="row"><span>Соперник</span><b id="re">15.00с</b></div>
+      <div class="row" style="border:none;"><span>Рейтинг</span><b id="rd">+20 ELO</b></div>
+      <button class="btn-go" style="margin-top:14px;max-width:100%;" onclick="document.getElementById('res').classList.add('hide');start();">Ещё раз</button>
     </div>
   </div>
 
-  <div class="modal hidden" id="topModal">
-    <div class="m-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <span style="font-size:16px; font-weight:600;">Рейтинг игроков</span>
-        <button class="icon-btn" style="width:28px; height:28px; font-size:13px;" onclick="document.getElementById('topModal').classList.add('hidden')">✕</button>
+  <div class="modal hide" id="top">
+    <div class="mcard">
+      <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+        <b>Топ игроков</b>
+        <button class="top-btn" onclick="document.getElementById('top').classList.add('hide')">Закрыть</button>
       </div>
-      <div id="topList"></div>
+      <div id="tlist"></div>
     </div>
   </div>
 
 <script>
-  const SUPABASE_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
-  const SUPABASE_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
-
-  const SVGS = {
-    invoke: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.6"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
-    cold_snap: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="1.7"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/></svg>`,
-    ghost_walk: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#64d2ff" stroke-width="1.7"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>`,
-    ice_wall: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
-    emp: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#bf5af2" stroke-width="1.7"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-    tornado: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#da8fff" stroke-width="1.7"><path d="M21 4H3"/><path d="M18 8H6"/><path d="M19 12H9"/><path d="M16 16h-6"/><path d="M11 20H9"/></svg>`,
-    alacrity: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="1.7"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/><circle cx="18" cy="18" r="3"/></svg>`,
-    sun_strike: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ff9f0a" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>`,
-    forge_spirit: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="1.7"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
-    chaos_meteor: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ff453a" stroke-width="1.7"><circle cx="8" cy="16" r="5"/><path d="M12 12l9-9"/><path d="M15 4h6v6"/><path d="M9 7l5-5"/></svg>`,
-    deafening_blast: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>`
-  };
+  const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
+  const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
   const tg = window.Telegram?.WebApp;
-  let uName = "Player", uId = "local_" + Math.floor(Math.random()*10000), friendDuel = null;
+  let uName = "Player", uId = "u_" + Math.floor(Math.random()*99999);
   if (tg) {
     tg.ready(); tg.expand();
     const u = tg.initDataUnsafe?.user;
-    if (u) {
-      uName = u.first_name; uId = String(u.id);
-      document.getElementById('uName').innerText = uName;
-      document.getElementById('uAvatar').innerText = uName[0].toUpperCase();
-    }
-    const sp = tg.initDataUnsafe?.start_param;
-    if (sp && sp.startsWith('duel_')) {
-      const p = sp.split('_');
-      friendDuel = { time: parseFloat(p[1]), name: decodeURIComponent(p[2] || 'Друг') };
-      document.getElementById('sName').innerText = `Вызов: ${friendDuel.name}`;
-      document.getElementById('sHint').innerText = `Цель: быстрее ${friendDuel.time.toFixed(2)}с`;
-    }
+    if (u) { uName = u.first_name; uId = String(u.id); document.getElementById('uname').innerText = uName; document.getElementById('ava').innerText = uName[0]; }
   }
+
+  const ICONS = {
+    def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
+    cold_snap: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#0a84ff" stroke-width="1.8"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1"/></svg>',
+    ghost_walk: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#64d2ff" stroke-width="1.8"><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>',
+    ice_wall: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8"><polygon points="12 2 2 7 12 12 22 7"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    emp: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#bf5af2" stroke-width="1.8"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10"/></svg>',
+    tornado: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#da8fff" stroke-width="1.8"><path d="M21 4H3M18 8H6M19 12H9M16 16h-6M11 20H9"/></svg>',
+    alacrity: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#e879f9" stroke-width="1.8"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg>',
+    sun_strike: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff9f0a" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>',
+    forge_spirit: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="1.8"><path d="M12 2c.5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3a2.5 2.5 0 0 0 2.5 2.5A2.5 2.5 0 0 0 11 11c0-1.4-.5-2-1-3-1-2.1-.2-4 2-6z"/></svg>',
+    chaos_meteor: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff453a" stroke-width="1.8"><circle cx="8" cy="16" r="5"/><path d="M12 12l9-9M15 4h6v6"/></svg>',
+    deafening_blast: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.8"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4m-8.4 0a6 6 0 0 1 0-8.4m11.3-2.8a10 10 0 0 1 0 14.1m-14.2 0a10 10 0 0 1 0-14.1"/></svg>'
+  };
 
   const SPELLS = [
-    { id: "cold_snap", name: "Cold Snap", r: "QQQ" },
-    { id: "ghost_walk", name: "Ghost Walk", r: "QQW" },
-    { id: "ice_wall", name: "Ice Wall", r: "EQQ" },
-    { id: "emp", name: "E.M.P.", r: "WWW" },
-    { id: "tornado", name: "Tornado", r: "QWW" },
-    { id: "alacrity", name: "Alacrity", r: "EWW" },
-    { id: "sun_strike", name: "Sun Strike", r: "EEE" },
-    { id: "forge_spirit", name: "Forge Spirit", r: "EEQ" },
-    { id: "chaos_meteor", name: "Chaos Meteor", r: "EEW" },
-    { id: "deafening_blast", name: "Deafening Blast", r: "EQW" }
+    { id: "cold_snap", n: "Cold Snap", r: "QQQ" }, { id: "ghost_walk", n: "Ghost Walk", r: "QQW" },
+    { id: "ice_wall", n: "Ice Wall", r: "EQQ" }, { id: "emp", n: "E.M.P.", r: "WWW" },
+    { id: "tornado", n: "Tornado", r: "QWW" },
+    { id: "alacrity", n: "Alacrity", r: "EWW" },
+    { id: "sun_strike", n: "Sun Strike", r: "EEE" },
+    { id: "forge_spirit", n: "Forge Spirit", r: "EEQ" },
+    { id: "chaos_meteor", n: "Chaos Meteor", r: "EEW" },
+    { id: "deafening_blast", n: "Deafening Blast", r: "EQW" }
   ];
+
   const COMBOS = [
-    { title: "Tornado · Meteor · Blast", s: ["tornado", "chaos_meteor", "deafening_blast"] },
-    { title: "Tornado · EMP · Cold Snap", s: ["tornado", "emp", "cold_snap"] },
-    { title: "Tornado · Sun Strike · Meteor", s: ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"] }
+    ["tornado", "chaos_meteor", "deafening_blast"],
+    ["tornado", "emp", "cold_snap"],
+    ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"]
   ];
 
-  let mode = 'classic', elo = parseInt(localStorage.getItem('inv_elo') || '1500'), bestTime = null;
-  let orbs = [], queue = [], idx = 0, t0 = 0, tInt = null, playing = false, errs = 0, lastT = 0, snd = true, actx = null;
+  let mode = 'classic';
+  let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
+  let orbs = new Array();
+  let q = new Array();
+  let idx = 0, t0 = 0, ti = null, run = false;
 
-  document.getElementById('sArt').innerHTML = SVGS.invoke;
+  document.getElementById('art').innerHTML = ICONS.def;
 
-  function beep(f, type = 'sine', d = 0.07) {
-    if (!snd) return;
-    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.value = f; g.gain.value = 0.1;
-    o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
+  function updElo() {
+    document.getElementById('uelo').innerText = elo;
+    let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
+    document.getElementById('urank').innerText = r;
   }
-  function toggleSound() {
-    snd = !snd;
-    document.getElementById('sndBtn').style.opacity = snd ? '1' : '0.4';
-  }
+  updElo();
 
-  function updateRank() {
-    document.getElementById('uElo').innerText = elo;
-    let r = "Herald";
-    if (elo >= 1200) r = "Crusader"; if (elo >= 1450) r = "Archon"; if (elo >= 1700) r = "Legend";
-    if (elo >= 2000) r = "Ancient"; if (elo >= 2300) r = "Divine"; if (elo >= 2600) r = "Immortal";
-    document.getElementById('uRank').innerText = r;
-  }
-  updateRank();
-
-  async function syncProfile() {
-    try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?id=eq.${uId}&select=*`, {
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-      });
-      const rows = await res.json();
-      if (rows && rows.length > 0) {
-        elo = rows[0].elo; bestTime = rows[0].best_time;
-        localStorage.setItem('inv_elo', elo); updateRank();
-      } else { await saveCloud(); }
-    } catch (e) {}
-  }
-  syncProfile();
-
-  async function saveCloud() {
-    try {
-      await fetch(`${SUPABASE_URL}/rest/v1/players`, {
-        method: 'POST',
-        headers: {
-          'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}`,
-          'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: bestTime })
-      });
-    } catch (e) {}
-  }
-
-  function setMode(m) {
-    if (playing) return;
+  function setM(m) {
+    if (run) return;
     mode = m;
-    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
-    document.getElementById('t-' + m).classList.add('active');
-    const art = document.getElementById('sArt');
-    art.innerHTML = SVGS.invoke;
-    art.classList.remove('hidden');
-    document.getElementById('cRow').classList.add('hidden');
-    document.getElementById('sName').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую · x1.5 ELO' : 'Комбо';
-    const h = document.getElementById('sHint');
-    h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:400;";
-    h.innerText = 'Нажмите «Начать»';
+    document.querySelectorAll('.seg button').forEach(b => b.classList.remove('act'));
+    document.getElementById('m-' + m).classList.add('act');
+    document.getElementById('sn').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую · x1.5' : 'Комбо';
   }
 
-  function formatColoredRecipe(r) {
-    return r.split('').map(ch => `<span class="c-${ch}">${ch}</span>`).join(' ');
-  }
-
-  function startGame() {
-    playing = true; idx = 0; errs = 0; orbs = []; renderOrbs(); queue = [];
+  function start() {
+    run = true; idx = 0; orbs = new Array(); drawOrbs(); q = new Array();
     if (mode === 'combo') {
-      [...COMBOS].sort(() => Math.random() - 0.5).forEach(c => c.s.forEach((id, i) => {
-        queue.push({ ...SPELLS.find(x => x.id === id), cTitle: c.title, steps: c.s, stepI: i });
-      }));
+      COMBOS[Math.floor(Math.random()*COMBOS.length)].forEach(id => q.push(SPELLS.find(s => s.id === id)));
     } else {
       for (let i = 0; i < 10; i++) {
-        let n; do { n = SPELLS[Math.floor(Math.random() * SPELLS.length)]; } while (i > 0 && n.id === queue[i-1].id);
-        queue.push(n);
+        let s; do { s = SPELLS[Math.floor(Math.random()*SPELLS.length)]; } while (i > 0 && s.id === q[i-1].id);
+        q.push(s);
       }
     }
-    document.getElementById('startBtn').classList.add('hidden');
-    showStep();
+    document.getElementById('go').classList.add('hide');
+    step();
     t0 = performance.now();
-    tInt = setInterval(() => document.getElementById('timer').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
+    ti = setInterval(() => document.getElementById('tm').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
   }
 
-  function showStep() {
-    const cur = queue[idx];
-    document.getElementById('progress').innerText = `${idx + 1} из ${queue.length}`;
-    document.getElementById('sName').innerText = cur.name;
-    const art = document.getElementById('sArt'), cr = document.getElementById('cRow'), h = document.getElementById('sHint');
-    if (mode === 'combo') {
-      art.classList.add('hidden'); cr.classList.remove('hidden');
-      cr.innerHTML = cur.steps.map((id, i) => `<div class="c-step ${i<cur.stepI?'done':i===cur.stepI?'active':''}">${SVGS[id].replace('width="42" height="42"', 'width="24" height="24"')}</div>`).join('');
-      h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;";
-      h.innerText = cur.cTitle;
-    } else {
-      cr.classList.add('hidden'); art.innerHTML = SVGS[cur.id]; art.classList.remove('hidden');
-      h.style = "letter-spacing:5px; font-size:16px; font-weight:700;";
-      h.innerHTML = mode === 'blind' ? '<span style="color:var(--muted)">• • •</span>' : formatColoredRecipe(cur.r);
-    }
+  function step() {
+    const s = q[idx];
+    document.getElementById('st').innerText = `${idx + 1} из ${q.length}`;
+    document.getElementById('sn').innerText = s.n;
+    document.getElementById('art').innerHTML = ICONS[s.id];
+    const sh = document.getElementById('sh');
+    sh.style = "letter-spacing:4px;font-size:16px;font-weight:700;";
+    sh.innerHTML = mode === 'blind' ? '• • •' : s.r.split('').map(c => `<span class="c${c}">${c}</span>`).join(' ');
   }
 
-  function tapOrb(t) {
-    if (!playing) return;
-    beep(t === 'Q' ? 520 : t === 'W' ? 660 : 440);
+  function orb(c) {
+    if (!run) return;
     if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
     if (orbs.length >= 3) orbs.shift();
-    orbs.push(t); renderOrbs();
+    orbs.push(c); drawOrbs();
   }
 
-  function renderOrbs() {
+  function drawOrbs() {
     for (let i = 0; i < 3; i++) {
       const el = document.getElementById('o' + i);
       el.className = 'orb' + (orbs[i] ? ' ' + orbs[i] : '');
@@ -400,82 +243,62 @@
     }
   }
 
-  function tapInvoke() {
-    if (!playing) return;
-    const card = document.getElementById('card');
-    if ([...orbs].sort().join('') === queue[idx].r) {
-      beep(880, 'triangle', 0.12);
+  function inv() {
+    if (!run) return;
+    if ([...orbs].sort().join('') === q[idx].r) {
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       idx++;
-      if (idx >= queue.length) endGame(); else showStep();
+      if (idx >= q.length) finish(); else step();
     } else {
-      errs++; beep(150, 'sawtooth', 0.18);
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-      card.classList.add('shake'); setTimeout(() => card.classList.remove('shake'), 280);
     }
   }
 
-  function endGame() {
-    playing = false; clearInterval(tInt);
-    lastT = +((performance.now() - t0) / 1000).toFixed(2);
-    document.getElementById('timer').innerText = lastT.toFixed(2);
-    document.getElementById('progress').innerText = 'Завершено';
-    document.getElementById('startBtn').classList.remove('hidden');
+  async function finish() {
+    run = false; clearInterval(ti);
+    const t = +((performance.now() - t0)/1000).toFixed(2);
+    document.getElementById('tm').innerText = t.toFixed(2);
+    document.getElementById('st').innerText = 'Завершено';
+    document.getElementById('go').classList.remove('hide');
 
-    const enemyT = friendDuel ? friendDuel.time : +(Math.max(6, 20 - (elo - 1000)*0.008) + (Math.random()*2 - 1)).toFixed(2);
-    const won = lastT < enemyT;
-    const mult = mode === 'blind' ? 1.5 : 1;
-    const diff = won ? Math.round(24 * mult) : -Math.round(18 / mult);
+    const et = +(Math.max(5.5, (mode === 'combo' ? 7 : 20) - (elo - 1000)*0.008) + (Math.random()*2 - 1)).toFixed(2);
+    const won = t < et;
+    const diff = won ? (mode === 'blind' ? 35 : 24) : -18;
     elo = Math.max(100, elo + diff);
-    if (!bestTime || lastT < bestTime) bestTime = lastT;
-    localStorage.setItem('inv_elo', elo); updateRank();
-    saveCloud();
+    localStorage.setItem('inv_elo', elo); updElo();
 
-    document.getElementById('resTitle').innerText = won ? 'Победа' : 'Поражение';
-    document.getElementById('resTime').innerText = lastT.toFixed(2) + 'с';
-    document.getElementById('resEnemy').innerText = (friendDuel ? friendDuel.name : 'Соперник') + ` · ${enemyT}с`;
-    document.getElementById('resErr').innerText = errs;
-    document.getElementById('resElo').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
-    document.getElementById('resModal').classList.remove('hidden');
-    friendDuel = null;
-  }
+    document.getElementById('rt').innerText = won ? 'Победа' : 'Поражение';
+    document.getElementById('rv').innerText = t.toFixed(2) + 'с';
+    document.getElementById('re').innerText = et + 'с';
+    document.getElementById('rd').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
+    document.getElementById('res').classList.remove('hide');
 
-  function closeRes() { document.getElementById('resModal').classList.add('hidden'); }
-
-  function shareDuel() {
-    const p = `duel_${lastT.toFixed(2)}_${encodeURIComponent(uName)}`;
-    const link = "https://t.me" + `/invoker_arena_bot/app?startapp=${p}`;
-    const txt = `Мой результат в Invoker Arena — ${lastT.toFixed(2)}с. Попробуй быстрее:`;
-    if (tg) tg.openTelegramLink("https://t.me" + `/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(txt)}`);
-  }
-
-  async function openTop() {
-    document.getElementById('topModal').classList.remove('hidden');
-    const list = document.getElementById('topList');
-    list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:14px;">Загрузка...</div>';
     try {
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/players?select=*&order=elo.desc&limit=50`, {
-        headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+      await fetch(`${SB_URL}/rest/v1/players`, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}`, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
       });
-      const data = await res.json();
-      if (!data || data.length === 0) {
-        list.innerHTML = `<div class="row"><span>1. ${uName}</span><b>${elo} ELO</b></div>`;
-        return;
-      }
-      list.innerHTML = data.map((p, i) => `
-        <div class="row">
-          <b>${i + 1}. ${p.name}${p.id === uId ? ' (Вы)' : ''}</b>
-          <b>${p.elo} ELO</b>
-        </div>`).join('');
-    } catch (e) { list.innerHTML = 'Нет связи с базой'; }
+    } catch (e) {}
+  }
+
+  async function showTop() {
+    document.getElementById('top').classList.remove('hide');
+    const l = document.getElementById('tlist');
+    l.innerHTML = 'Загрузка...';
+    try {
+      const res = await fetch(`${SB_URL}/rest/v1/players?select=*&order=elo.desc&limit=20`, {
+        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+      });
+      const d = await res.json();
+      l.innerHTML = (d && d.length ? d : [{ name: uName, elo }]).map((p, i) => `<div class="row"><span>${i+1}. ${p.name}</span><b>${p.elo} ELO</b></div>`).join('');
+    } catch (e) { l.innerHTML = `<div class="row"><span>1. ${uName}</span><b>${elo} ELO</b></div>`; }
   }
 
   document.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
-    if (k === 'q' || k === 'й') tapOrb('Q');
-    if (k === 'w' || k === 'ц') tapOrb('W');
-    if (k === 'e' || k === 'у') tapOrb('E');
-    if (k === 'r' || k === 'к') tapInvoke();
+    if (k === 'q' || k === 'й') orb('Q'); if (k === 'w' || k === 'ц') orb('W');
+    if (k === 'e' || k === 'у') orb('E'); if (k === 'r' || k === 'к') inv();
   });
 </script>
 </body>
