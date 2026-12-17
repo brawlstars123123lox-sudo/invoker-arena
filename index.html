@@ -141,7 +141,7 @@
         <div class="ava" id="ava">P</div>
         <div>
           <div class="name" id="uname">Player</div>
-          <div class="rank"><span id="urank">Archon</span> · <b id="uelo">1500</b> ELO</div>
+         <div class="rank" style="display:flex;align-items:center;gap:5px;"><img id="uicon" style="width:20px;height:20px;object-fit:contain;" /><span id="urank">Герой</span> · <b id="uelo">1500</b> ELO</div>
         </div>
       </div>
       <button class="top-btn" onclick="showTop()">Рейтинг</button>
@@ -210,6 +210,12 @@
 
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
+  const RANK_CDN = ["https://opendota.com", "apps", "dota2", "images", "dota_react", "ranks", "rank_icon_"].join("/");
+
+  function getRankInfo(e) {
+    const t = e >= 2600 ? [8, "Титан"] : e >= 2300 ? [7, "Божество"] : e >= 2000 ? [6, "Властелин"] : e >= 1750 ? [5, "Легенда"] : e >= 1500 ? [4, "Герой"] : e >= 1300 ? [3, "Рыцарь"] : e >= 1100 ? [2, "Страж"] : [1, "Рекрут"];
+    return { name: t[1], icon: `${RANK_CDN}${t[0]}.png` };
+  }
 
   localStorage.removeItem('inv_name');
   localStorage.removeItem('inv_elo');
@@ -245,8 +251,10 @@
       elo = newElo;
       localStorage.setItem('inv_elo_' + uId, elo);
       document.getElementById('uelo').innerText = elo;
-      let r = elo >= 2600 ? "Титан" : elo >= 2300 ? "Божество" : elo >= 2000 ? "Властелин" : elo >= 1750 ? "Легенда" : elo >= 1500 ? "Герой" : elo >= 1300 ? "Рыцарь" : elo >= 1100 ? "Страж" : "Рекрут";
-      document.getElementById('urank').innerText = r;
+         const rk = getRankInfo(elo);
+      document.getElementById('urank').innerText = rk.name;
+      const ic = document.getElementById('uicon');
+      if (ic) ic.src = rk.icon;
     }
     localStorage.setItem('inv_name', uName);
     localStorage.setItem('inv_uid', uId);
@@ -374,8 +382,10 @@
   renderArt('def');
   function updElo() {
     document.getElementById('uelo').innerText = elo;
-    let r = elo >= 2600 ? "Титан" : elo >= 2300 ? "Божество" : elo >= 2000 ? "Властелин" : elo >= 1750 ? "Легенда" : elo >= 1500 ? "Герой" : elo >= 1300 ? "Рыцарь" : elo >= 1100 ? "Страж" : "Рекрут";
-    document.getElementById('urank').innerText = r;
+      const rk = getRankInfo(elo);
+    document.getElementById('urank').innerText = rk.name;
+    const ic = document.getElementById('uicon');
+    if (ic) ic.src = rk.icon;
   }
   updElo();
 
@@ -489,7 +499,11 @@
         return;
       }
       if (Array.isArray(d) && d.length > 0) {
-        l.innerHTML = d.map((p, i) => `<div class="row"><span>${i+1}. ${p.name || 'Player'}</span><b>${p.elo} ELO</b></div>`).join('');
+               l.innerHTML = d.map((p, i) => {
+          const rk = getRankInfo(p.elo || 1500);
+          return `<div class="row" style="align-items:center;"><span style="display:flex;align-items:center;gap:8px;"><b style="color:#64748b;min-width:18px;">${i + 1}.</b><img src="${rk.icon}" style="width:22px;height:22px;object-fit:contain;" /><span>${p.name || 'Player'}</span></span><b>${p.elo} ELO</b></div>`;
+        }).join('');
+
       } else {
         l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
       }
