@@ -211,7 +211,14 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-    const tgUser = tg?.initDataUnsafe?.user;
+      let tgUser = tg?.initDataUnsafe?.user;
+  if (!tgUser && tg?.initData) {
+    try {
+      const p = new URLSearchParams(tg.initData);
+      if (p.get('user')) tgUser = JSON.parse(p.get('user'));
+    } catch (e) {}
+  }
+
   let mode = 'classic';
   let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
   let uName = localStorage.getItem('inv_name') || "";
@@ -285,7 +292,7 @@
       } catch (e) {}
     }
 
-    const startName = autoName || uName;
+    const startName = autoName;
     if (startName) {
       setActiveUser(startName);
       document.getElementById('nickModal').classList.add('hide');
