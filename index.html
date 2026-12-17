@@ -283,13 +283,18 @@
   }
 
   (async function syncProfile() {
-    if (tgUser?.id) {
+    const query = tgUser?.id
+      ? `id=eq.${encodeURIComponent(uId)}`
+      : (uName ? `name=ilike.${encodeURIComponent(uName)}` : null);
+
+    if (query) {
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
+        const res = await fetch(`${SB_URL}/rest/v1/players?${query}&select=id,name,elo`, {
           headers: { 'apikey': SB_KEY }
         });
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
+          uId = rows[0].id;
           setActiveUser(rows[0].name, rows[0].elo);
           document.getElementById('nickModal').classList.add('hide');
           return;
