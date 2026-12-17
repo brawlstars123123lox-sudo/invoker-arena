@@ -202,180 +202,128 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza.supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-  // Удаляем старые общие ключи, чтобы ELO и ники разных аккаунтов не смешивались
-  ['inv_name', 'inv_elo', 'inv_uid'].forEach(k => localStorage.removeItem(k));
+  // 1. Очистка старых общих ключей localStorage для предотвращения смешивания данных
+  localStorage.removeItem('inv_name');
+  localStorage.removeItem('inv_elo');
+  localStorage.removeItem('inv_uid');
 
   let mode = 'classic';
+  let uId = '';
+  let uName = '';
   let elo = 1500;
-  let uName = "";
-  let uId = null;
-  let currentUid = null;
-  let userInitDone = false;
+  let initAttempts = 0;
 
-  function readTgUser() {
-    const w = window.Telegram?.WebApp;
-    let u = w?.initDataUnsafe?.user;
-    if (!u && w?.initData) {
-      try {
-        const p = new URLSearchParams(w.initData);
-        if (p.get('user')) u = JSON.parse(p.get('user'));
-      } catch (e) {}
+  function getTgDisplayName(user) {
+    if (!user) {
+      return '@player' + Math.floor(1000 + Math.random() * 9000);
     }
-    return u || null;
-  }
-
-  function getGuestId() {
-    let gid = localStorage.getItem('inv_guest_id');
-    if (!gid) {
-      gid = "web_" + Date.now() + "_" + Math.floor(1000 + Math.random() * 9000);
-      localStorage.setItem('inv_guest_id', gid);
+    if (user.username) {
+      return '@' + user.username;
     }
-    return gid;
+    if (user.first_name) {
+      return user.first_name + String(user.id).slice(-4);
+    }
+    return '@player' + Math.floor(1000 + Math.random() * 9000);
   }
 
-  function rankFromElo(v) {
-    return v >= 2600 ? "Immortal"
-      : v >= 2300 ? "Divine"
-      : v >= 2000 ? "Ancient"
-      : v >= 1700 ? "Legend"
-      : v >= 1450 ? "Archon"
-      : v >= 1200 ? "Crusader"
-      : "Herald";
-  }
-
-  function updElo() {
+  function updateUI() {
+    document.getElementById('uname').innerText = uName;
     document.getElementById('uelo').innerText = elo;
-    document.getElementById('urank').innerText = rankFromElo(elo);
-    if (uId) localStorage.setItem('inv_elo_' + uId, elo);
+    document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
+    let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
+    document.getElementById('urank').innerText = r;
   }
 
-  function setUserName(name) {
-    uName = name;
-    if (uId) localStorage.setItem('inv_name_' + uId, uName);
-    document.getElementById('uname').innerText = uName || 'Player';
-    document.getElementById('ava').innerText = ((uName || 'P').replace('@', '')[0] || 'P').toUpperCase();
-  }
-
-  async function upsertPlayer(id, name, eloVal, bestTime) {
-    const body = { id, name, elo: eloVal };
-    if (bestTime !== undefined) body.best_time = bestTime;
-
+  async function syncWithSupabase() {
     try {
-      await fetch(`${SB_URL}/rest/v1/players`, {
-        method: 'POST',
-        headers: {
-          'apikey': SB_KEY,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
-        },
-        body: JSON.stringify(body)
-      });
-    } catch (e) {}
-  }
-
-  async function syncUserFromDb(uid, name) {
-    try {
-      const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uid)}&select=id,name,elo`, {
+      // Подтягиваем актуальный ELO и имя из базы
+      const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo,best_time`, {
         headers: { 'apikey': SB_KEY }
       });
-
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-
-      const rows = await res.json();
-
-      if (Array.isArray(rows) && rows.length > 0) {
-        const row = rows[0];
-        const dbElo = (typeof row.elo === 'number' && !isNaN(row.elo)) ? row.elo : 1500;
-
-        if (uId === uid) {
-          elo = dbElo;
-          updElo();
-        }
-
-        // Имя всегда должно соответствовать Telegram-нику / правилу для браузера
-        if (row.name !== name) {
-          await upsertPlayer(uid, name, dbElo);
+      
+      if (!res.ok) throw new Error('Network response was not ok');
+      
+      const data = await res.json();
+      
+      if (data && data.length > 0) {
+        // Игрок существует: обновляем локальный ELO из базы
+        elo = data[0].elo !== null && data[0].elo !== undefined ? data[0].elo : 1500;
+        
+        // Принудительно обновляем имя в базе, чтобы оно соответствовало строгому правилу генерации
+        if (data[0].name !== uName) {
+          await fetch(`${SB_URL}/rest/v1/players`, {
+            method: 'POST',
+            headers: { 
+              'apikey': SB_KEY, 
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({ id: uId, name: uName, elo: elo })
+          });
         }
       } else {
-        // Игрока ещё нет в базе — создаём со стартовым 1500 ELO
-        if (uId === uid) {
-          elo = 1500;
-          updElo();
-        }
-        await upsertPlayer(uid, name, 1500);
+        // Игрока нет в базе: создаем новую запись со стартовым 1500 ELO
+        elo = 1500;
+        await fetch(`${SB_URL}/rest/v1/players`, {
+          method: 'POST',
+          headers: { 
+            'apikey': SB_KEY, 
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ id: uId, name: uName, elo: 1500, best_time: null })
+        });
       }
+      
+      // Сохраняем в изолированный кэш
+      localStorage.setItem(`inv_elo_${uId}`, elo);
+      localStorage.setItem(`inv_name_${uId}`, uName);
+      updateUI();
+      
     } catch (e) {
-      // Нет сети или ошибка — остаёмся на локальном кэше
+      console.error("Supabase sync error:", e);
+      // В случае ошибки сети полагаемся на кэш или дефолтные значения
     }
   }
 
-  async function applyUser(user, uid, syncNow) {
-    currentUid = uid;
-    uId = uid;
-
-    let name = "";
-
-    if (user && user.id) {
-      if (user.username) {
-        name = "@" + user.username;
-      } else if (user.first_name) {
-        name = user.first_name + " #" + String(user.id).slice(-4);
-      } else {
-        name = "@user" + user.id;
-      }
-    } else {
-      // Обычный браузер вне Telegram
-      const cachedName = localStorage.getItem('inv_name_' + uid);
-      if (cachedName) {
-        name = cachedName;
-      } else {
-        name = "@player" + Math.floor(1000 + Math.random() * 9000);
-        localStorage.setItem('inv_name_' + uid, name);
-      }
+  function initializeUser() {
+    let user = tg?.initDataUnsafe?.user;
+    
+    // Запасной вариант: парсинг initData
+    if (!user && tg?.initData) {
+      try {
+        const params = new URLSearchParams(tg.initData);
+        const userStr = params.get('user');
+        if (userStr) user = JSON.parse(userStr);
+      } catch (e) {}
     }
 
-    // ELO из изолированного кэша конкретного пользователя
-    const cachedElo = localStorage.getItem('inv_elo_' + uid);
-    elo = cachedElo ? parseInt(cachedElo, 10) : 1500;
-    if (isNaN(elo)) elo = 1500;
-
-    setUserName(name);
-    updElo();
-
-    if (syncNow) {
-      await syncUserFromDb(uid, name);
-    }
-  }
-
-  async function initUser() {
-    const user = readTgUser();
-
-    if (user && user.id) {
-      const uid = "tg_" + user.id;
-      if (uid === currentUid && userInitDone) return;
-      userInitDone = true;
-      await applyUser(user, uid, true);
+    // Повторная проверка инициализации через 300 мс (для Telegram Desktop)
+    if (!user && initAttempts < 5) {
+      initAttempts++;
+      setTimeout(initializeUser, 300);
       return;
     }
 
-    // Нет данных Telegram — браузерный/гостевой режим
-    const gid = getGuestId();
-    if (gid === currentUid && userInitDone) return;
-    userInitDone = true;
-    await applyUser(null, gid, true);
+    // Фолбэк, если вне Telegram или данные так и не пришли
+    if (!user) {
+      user = { id: 'browser_' + Math.floor(Math.random() * 100000) };
+    }
+
+    uId = 'tg_' + user.id;
+    uName = getTgDisplayName(user);
+
+    // Мгновенная загрузка из изолированного кэша для отображения до ответа базы
+    const cachedElo = localStorage.getItem(`inv_elo_${uId}`);
+    const cachedName = localStorage.getItem(`inv_name_${uId}`);
+    if (cachedElo) elo = parseInt(cachedElo, 10);
+    if (cachedName) uName = cachedName;
+
+    updateUI();
+    syncWithSupabase();
   }
 
-  // Мгновенная инициализация
-  initUser();
-
-  // Повторная проверка через 300 мс: Telegram Desktop может передать user с задержкой
-  setTimeout(() => {
-    const user = readTgUser();
-    if (user && user.id) {
-      const uid = "tg_" + user.id;
-      if (uid !== currentUid) initUser();
-    }
-  }, 300);
+  // Запуск процесса инициализации
+  initializeUser();
 
   const ICONS = {
     def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
@@ -432,23 +380,19 @@
 
   function start() {
     run = true; idx = 0; orbs = []; drawOrbs(); q = [];
-
     if (mode === 'combo') {
-      COMBOS[Math.floor(Math.random() * COMBOS.length)].forEach(id => q.push(SPELLS.find(s => s.id === id)));
+      COMBOS[Math.floor(Math.random()*COMBOS.length)].forEach(id => q.push(SPELLS.find(s => s.id === id)));
     } else {
       for (let i = 0; i < 10; i++) {
-        let s;
-        do { s = SPELLS[Math.floor(Math.random() * SPELLS.length)]; } while (i > 0 && s.id === q[i - 1].id);
+        let s; do { s = SPELLS[Math.floor(Math.random()*SPELLS.length)]; } while (i > 0 && s.id === q[i-1].id);
         q.push(s);
       }
     }
-
     document.getElementById('go').classList.add('hide');
     step();
-
     t0 = performance.now();
     clearInterval(ti);
-    ti = setInterval(() => document.getElementById('tm').innerText = ((performance.now() - t0) / 1000).toFixed(2), 30);
+    ti = setInterval(() => document.getElementById('tm').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
   }
 
   function step() {
@@ -456,12 +400,9 @@
     document.getElementById('st').innerText = `${idx + 1} из ${q.length}`;
     document.getElementById('sn').innerText = s.n;
     renderArt(s.id);
-
     const sh = document.getElementById('sh');
     sh.style = "letter-spacing:4px;font-size:16px;font-weight:700;";
-    sh.innerHTML = mode === 'blind'
-      ? '• • •'
-      : s.r.split('').map(c => `<span class="c${c}">${c}</span>`).join(' ');
+    sh.innerHTML = mode === 'blind' ? '• • •' : s.r.split('').map(c => `<span class="c${c}">${c}</span>`).join(' ');
   }
 
   function orb(c) {
@@ -492,20 +433,20 @@
   }
 
   async function finish() {
-    run = false;
-    clearInterval(ti);
-
-    const t = +((performance.now() - t0) / 1000).toFixed(2);
+    run = false; clearInterval(ti);
+    const t = +((performance.now() - t0)/1000).toFixed(2);
     document.getElementById('tm').innerText = t.toFixed(2);
     document.getElementById('st').innerText = 'Завершено';
     document.getElementById('go').classList.remove('hide');
 
-    const et = +(Math.max(5.5, (mode === 'combo' ? 7 : 20) - (elo - 1000) * 0.008) + (Math.random() * 2 - 1)).toFixed(2);
+    const et = +(Math.max(5.5, (mode === 'combo' ? 7 : 20) - (elo - 1000)*0.008) + (Math.random()*2 - 1)).toFixed(2);
     const won = t < et;
     const diff = won ? (mode === 'blind' ? 35 : 24) : -18;
-
     elo = Math.max(100, elo + diff);
-    updElo();
+    
+    // Обновляем изолированный кэш
+    localStorage.setItem(`inv_elo_${uId}`, elo);
+    updateUI();
 
     document.getElementById('rt').innerText = won ? 'Победа' : 'Поражение';
     document.getElementById('rv').innerText = t.toFixed(2) + 'с';
@@ -513,8 +454,21 @@
     document.getElementById('rd').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
     document.getElementById('res').classList.remove('hide');
 
-    if (uId && uName) {
-      await upsertPlayer(uId, uName, elo, t);
+    // Синхронизация нового ELO с Supabase (только apikey)
+    if (uId) {
+      try {
+        await fetch(`${SB_URL}/rest/v1/players`, {
+          method: 'POST',
+          headers: {
+            'apikey': SB_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates'
+          },
+          body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
+        });
+      } catch (e) {
+        console.error("Failed to update ELO in Supabase", e);
+      }
     }
   }
 
@@ -522,20 +476,17 @@
     document.getElementById('top').classList.remove('hide');
     const l = document.getElementById('tlist');
     l.innerHTML = 'Загрузка...';
-
     try {
       const res = await fetch(`${SB_URL}/rest/v1/players?select=name,elo&order=elo.desc&limit=20`, {
         headers: { 'apikey': SB_KEY }
       });
       const d = await res.json();
-
       if (!res.ok) {
-        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY (anon public) или RLS-политики таблицы players.</div>`;
+        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY или RLS.</div>`;
         return;
       }
-
       if (Array.isArray(d) && d.length > 0) {
-        l.innerHTML = d.map((p, i) => `<div class="row"><span>${i + 1}. ${p.name || 'Player'}</span><b>${p.elo} ELO</b></div>`).join('');
+        l.innerHTML = d.map((p, i) => `<div class="row"><span>${i+1}. ${p.name || 'Player'}</span><b>${p.elo} ELO</b></div>`).join('');
       } else {
         l.innerHTML = `<div class="row"><span>1. ${uName || 'Player'}</span><b>${elo} ELO</b></div>`;
       }
