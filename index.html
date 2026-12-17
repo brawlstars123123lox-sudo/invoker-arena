@@ -1,465 +1,783 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Invoker Elo Arena</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: #0b0d14; --card: #151826; --card-alt: #1e2235; --text: #f0f2f8; --muted: #8a92b2;
-      --q: #3b82f6; --w: #d946ef; --e: #f97316; --r: #eab308;
-      --win: #22c55e; --lose: #ef4444;
-    }
-    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0; padding: 12px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg); color: var(--text);
-      display: flex; flex-direction: column; height: 100vh; justify-content: space-between;
-    }
-    .header {
-      display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); padding: 10px 14px; border-radius: 14px;
-    }
-    .player-name { font-weight: 700; font-size: 15px; }
-    .player-rank { font-size: 12px; color: var(--r); font-weight: 600; }
-    .header-right { display: flex; gap: 8px; align-items: center; }
-    .elo-badge {
-      background: rgba(234, 179, 8, 0.15); color: var(--r);
-      padding: 6px 10px; border-radius: 10px; font-weight: 800; font-size: 14px;
-    }
-    .top-btn {
-      background: var(--card-alt); border: 1px solid #2e3452; color: var(--text);
-      padding: 6px 10px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer;
-    }
-    .tabs {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-      background: var(--card); padding: 4px; border-radius: 12px; margin-top: 8px;
-    }
-    .tab {
-      background: transparent; border: none; color: var(--muted); padding: 8px 4px;
-      border-radius: 9px; font-weight: 700; font-size: 12px; cursor: pointer; transition: 0.15s;
-    }
-    .tab.active { background: var(--card-alt); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
-    .arena {
-      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 14px; text-align: center;
-    }
-    .stats-bar { display: flex; gap: 20px; font-size: 16px; font-weight: 700; color: var(--muted); }
-    .stats-bar span { color: var(--text); }
-    .target-card {
-      background: var(--card); border: 2px solid #2a2f4a; border-radius: 18px;
-      padding: 18px 20px; width: 100%; max-width: 350px;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.4); display: flex; flex-direction: column; align-items: center;
-    }
-    .spell-icon {
-      width: 68px; height: 68px; border-radius: 14px; margin-bottom: 10px;
-      border: 2px solid #363c5a; object-fit: cover; background: #1e2235;
-    }
-    .combo-strip { display: flex; gap: 8px; margin-bottom: 10px; justify-content: center; }
-    .combo-step {
-      width: 44px; height: 44px; border-radius: 10px; border: 2px solid #2e3452;
-      opacity: 0.45; transition: 0.15s; object-fit: cover;
-    }
-    .combo-step.active { opacity: 1; border-color: var(--r); transform: scale(1.12); }
-    .combo-step.done { opacity: 0.9; border-color: var(--win); }
-    .spell-title { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
-    .spell-hint { font-size: 13px; color: var(--muted); font-weight: 600; }
-    .orbs-container { display: flex; gap: 12px; justify-content: center; height: 48px; align-items: center; }
-    .orb {
-      width: 44px; height: 44px; border-radius: 50%; background: #1e2235;
-      border: 2px dashed #363c5a; display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 17px; transition: 0.1s;
-    }
-    .orb.Q { background: var(--q); border: none; box-shadow: 0 0 12px var(--q); }
-    .orb.W { background: var(--w); border: none; box-shadow: 0 0 12px var(--w); }
-    .orb.E { background: var(--e); border: none; box-shadow: 0 0 12px var(--e); }
-    .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding-bottom: 6px; }
-    .btn {
-      border: none; border-radius: 14px; padding: 18px 0; font-size: 20px; font-weight: 900;
-      color: #fff; cursor: pointer; transition: transform 0.05s;
-    }
-    .btn:active { transform: scale(0.93); }
-    .btn-q { background: var(--q); }
-    .btn-w { background: var(--w); }
-    .btn-e { background: var(--e); }
-    .btn-r { background: var(--r); color: #111; }
-    .action-row { display: flex; gap: 8px; width: 100%; max-width: 350px; }
-    .start-btn {
-      flex: 1; background: var(--win); color: #052e16; border: none; border-radius: 12px;
-      padding: 14px; font-size: 16px; font-weight: 800; cursor: pointer;
-    }
-    .challenge-btn {
-      background: #3b82f6; color: #fff; border: none; border-radius: 12px;
-      padding: 14px; font-size: 15px; font-weight: 800; cursor: pointer;
-    }
-    .result-box { font-size: 14px; line-height: 1.45; color: var(--muted); }
-    .elo-diff.plus { color: var(--win); font-weight: 800; }
-    .elo-diff.minus { color: var(--lose); font-weight: 800; }
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal-card {
-      background: var(--card); border-radius: 18px; padding: 18px; width: 100%; max-width: 360px;
-      max-height: 80vh; overflow-y: auto;
-    }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .leader-row {
-      display: flex; justify-content: space-between; padding: 8px 10px;
-      background: var(--card-alt); border-radius: 10px; margin-bottom: 6px; font-size: 14px;
-    }
-    .hidden { display: none !important; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Invoker Elo Arena</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --glass: rgba(30, 41, 59, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --quas: #38bdf8;
+            --wex: #e879f9;
+            --exort: #fb923c;
+            --invoke: #facc15;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            background: radial-gradient(ellipse at top, #1e293b 0%, var(--bg) 70%);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            touch-action: manipulation;
+        }
+        .glass {
+            background: var(--glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+        }
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            flex-shrink: 0;
+        }
+        .profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--quas), var(--wex));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 18px;
+            border: 2px solid var(--invoke);
+        }
+        .player-info h3 { font-size: 14px; font-weight: 700; line-height: 1.2; }
+        .player-info span { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+        .rank-badge { color: var(--invoke); font-weight: 600; }
+        .header-actions { display: flex; gap: 8px; }
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .icon-btn:active { transform: scale(0.9); }
+        
+        /* Mode Switcher */
+        .mode-switcher {
+            display: flex;
+            padding: 4px;
+            margin: 0 16px 12px;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .mode-btn {
+            flex: 1;
+            padding: 10px 4px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        .mode-btn.active {
+            background: rgba(250, 204, 21, 0.15);
+            color: var(--invoke);
+            box-shadow: 0 0 12px rgba(250, 204, 21, 0.2);
+        }
+
+        /* Game Area */
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+        }
+        .timer {
+            font-size: 32px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: var(--invoke);
+            text-shadow: 0 0 20px rgba(250, 204, 21, 0.4);
+            margin-bottom: 8px;
+        }
+        .progress { font-size: 14px; color: var(--text-muted); margin-bottom: 16px; }
+        
+        .target-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .spell-icon-wrapper {
+            position: relative;
+            width: 96px;
+            height: 96px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--glass-border);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        .spell-icon { width: 100%; height: 100%; object-fit: cover; }
+        .spell-fallback {
+            width: 100%; height: 100%;
+            background: #1e293b;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            text-align: center;
+            padding: 4px;
+            color: var(--text-muted);
+        }
+        .spell-name { font-size: 18px; font-weight: 700; text-align: center; }
+        .spell-hint { 
+            font-size: 20px; 
+            font-weight: 800; 
+            letter-spacing: 4px; 
+            color: var(--text-muted);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .spell-hint.visible { opacity: 1; }
+        .spell-hint .q { color: var(--quas); }
+        .spell-hint .w { color: var(--wex); }
+        .spell-hint .e { color: var(--exort); }
+
+        .combo-ribbon {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .combo-ribbon.visible { opacity: 1; }
+        .combo-step {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid var(--glass-border);
+            overflow: hidden;
+            opacity: 0.4;
+            transition: all 0.3s;
+        }
+        .combo-step.active { opacity: 1; border-color: var(--invoke); box-shadow: 0 0 12px rgba(250, 204, 21, 0.4); transform: scale(1.1); }
+        .combo-step.done { opacity: 0.6; border-color: var(--success); }
+
+        /* Orbs */
+        .orbs-container {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .orb {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid var(--glass-border);
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+        .orb.filled { transform: scale(1.1); }
+        .orb.quas { background: radial-gradient(circle at 30% 30%, #7dd3fc, var(--quas)); box-shadow: 0 0 20px var(--quas); border-color: #7dd3fc; }
+        .orb.wex { background: radial-gradient(circle at 30% 30%, #f0abfc, var(--wex)); box-shadow: 0 0 20px var(--wex); border-color: #f0abfc; }
+        .orb.exort { background: radial-gradient(circle at 30% 30%, #fdba74, var(--exort)); box-shadow: 0 0 20px var(--exort); border-color: #fdba74; }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            padding: 16px;
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+            flex-shrink: 0;
+        }
+        .key-btn {
+            height: 72px;
+            border-radius: 16px;
+            border: none;
+            font-size: 28px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+        .key-btn span { font-size: 10px; font-weight: 600; opacity: 0.7; text-transform: uppercase; }
+        .key-btn:active { transform: scale(0.92); }
+        .key-btn.q { background: linear-gradient(135deg, #0ea5e9, #0284c7); box-shadow: 0 4px 16px rgba(14, 165, 233, 0.3); }
+        .key-btn.w { background: linear-gradient(135deg, #d946ef, #c026d3); box-shadow: 0 4px 16px rgba(217, 70, 239, 0.3); }
+        .key-btn.e { background: linear-gradient(135deg, #f97316, #ea580c); box-shadow: 0 4px 16px rgba(249, 115, 22, 0.3); }
+        .key-btn.r { 
+            background: linear-gradient(135deg, #eab308, #ca8a04); 
+            box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4);
+            animation: pulse-invoke 2s infinite;
+        }
+
+        /* Animations */
+        @keyframes pulse-invoke { 0%, 100% { box-shadow: 0 4px 20px rgba(234, 179, 8, 0.4); } 50% { box-shadow: 0 4px 28px rgba(234, 179, 8, 0.7); } }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        @keyframes flash-green { 0% { background: rgba(34, 197, 94, 0.3); } 100% { background: transparent; } }
+        @keyframes flash-red { 0% { background: rgba(239, 68, 68, 0.3); } 100% { background: transparent; } }
+        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        .flash-success { animation: flash-green 0.3s ease-out; }
+        .flash-error { animation: flash-red 0.3s ease-out; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; pointer-events: all; }
+        .modal {
+            width: 90%;
+            max-width: 400px;
+            max-height: 85dvh;
+            overflow-y: auto;
+            padding: 24px;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+        .modal-overlay.active .modal { transform: translateY(0); }
+        .modal h2 { font-size: 24px; margin-bottom: 16px; text-align: center; color: var(--invoke); }
+        .stat-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--glass-border); font-size: 16px; }
+        .stat-row span:last-child { font-weight: 700; }
+        .btn-primary {
+            width: 100%;
+            padding: 16px;
+            margin-top: 20px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--invoke), #eab308);
+            color: #000;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .btn-primary:active { transform: scale(0.96); }
+        .btn-secondary {
+            width: 100%;
+            padding: 14px;
+            margin-top: 12px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: transparent;
+            color: var(--text);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        /* Leaderboard */
+        .lb-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .lb-rank { font-weight: 800; color: var(--invoke); width: 30px; }
+        .lb-name { flex: 1; font-weight: 600; }
+        .lb-elo { color: var(--text-muted); font-size: 14px; }
+        .lb-time { font-weight: 700; color: var(--success); }
+
+        .hidden { display: none !important; }
+    </style>
 </head>
 <body>
-  <div>
-    <div class="header">
-      <div>
-        <div class="player-name" id="userName">Invoker Player</div>
-        <div class="player-rank" id="userRank">Archon</div>
-      </div>
-      <div class="header-right">
-        <button class="top-btn" onclick="toggleLeaderboard()">🏆 Топ</button>
-        <div class="elo-badge" id="userElo">1500 ELO</div>
-      </div>
+
+    <!-- Header -->
+    <div class="header glass">
+        <div class="profile">
+            <div class="avatar" id="userAvatar">P</div>
+            <div class="player-info">
+                <h3 id="userName">Player</h3>
+                <span><span class="rank-badge" id="userRank">Archon</span> • <span id="userElo">1500</span> ELO</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <div class="icon-btn glass" id="soundToggle">🔊</div>
+            <div class="icon-btn glass" id="lbToggle">🏆</div>
+        </div>
     </div>
-    <div class="tabs">
-      <button class="tab active" id="tab-classic" onclick="setMode('classic')">⚔️ Классика</button>
-      <button class="tab" id="tab-blind" onclick="setMode('blind')">👁 Вслепую x1.5</button>
-      <button class="tab" id="tab-combo" onclick="setMode('combo')">🔥 Комбо</button>
+
+    <!-- Mode Switcher -->
+    <div class="mode-switcher glass">
+        <button class="mode-btn active" data-mode="classic">⚔️ Классика</button>
+        <button class="mode-btn" data-mode="blind">👁 Вслепую (x1.5)</button>
+        <button class="mode-btn" data-mode="combo">🔥 Комбо</button>
     </div>
-  </div>
 
-  <div class="arena">
-    <div class="stats-bar">
-      <div>Этап: <span id="progress">0/10</span></div>
-      <div>Время: <span id="timer">0.00</span>с</div>
+    <!-- Game Area -->
+    <div class="game-area" id="gameArea">
+        <div class="timer" id="timer">0.00с</div>
+        <div class="progress" id="progress">Этап: 0/10</div>
+        
+        <div class="combo-ribbon" id="comboRibbon"></div>
+
+        <div class="target-display">
+            <div class="spell-icon-wrapper glass">
+                <img src="" alt="Spell" class="spell-icon" id="spellIcon" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                <div class="spell-fallback" id="spellFallback">INVOKER</div>
+            </div>
+            <div class="spell-name" id="spellName">Cold Snap</div>
+            <div class="spell-hint visible" id="spellHint">
+                <span class="q">Q</span><span class="q">Q</span><span class="q">Q</span>
+            </div>
+        </div>
+
+        <div class="orbs-container">
+            <div class="orb" id="orb1"></div>
+            <div class="orb" id="orb2"></div>
+            <div class="orb" id="orb3"></div>
+        </div>
     </div>
-    <div class="target-card" id="gameCard">
-      <img id="spellImg" class="spell-icon hidden" src="" alt="" />
-      <div id="comboStrip" class="combo-strip hidden"></div>
-      <div class="spell-title" id="spellName">Выбери режим</div>
-      <div class="spell-hint" id="spellHint">Классика, Вслепую или Комбо-прокасты</div>
+
+    <!-- Controls -->
+    <div class="controls">
+        <button class="key-btn q" data-key="q">Q<span>Й</span></button>
+        <button class="key-btn w" data-key="w">W<span>Ц</span></button>
+        <button class="key-btn e" data-key="e">E<span>У</span></button>
+        <button class="key-btn r" data-key="r">R<span>К</span></button>
     </div>
-    <div class="orbs-container">
-      <div class="orb" id="orb0"></div>
-      <div class="orb" id="orb1"></div>
-      <div class="orb" id="orb2"></div>
+
+    <!-- Result Modal -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal glass">
+            <h2 id="resultTitle">Победа!</h2>
+            <div class="stat-row"><span>Время:</span><span id="resTime">0.00с</span></div>
+            <div class="stat-row"><span>Ошибки:</span><span id="resErrors">0</span></div>
+            <div class="stat-row"><span>Соперник:</span><span id="resOpponent">Bot (18.5с)</span></div>
+            <div class="stat-row" style="color: var(--invoke);"><span>Изменение ELO:</span><span id="resElo">+20</span></div>
+            <button class="btn-primary" id="challengeBtn">⚔️ Вызвать друга</button>
+            <button class="btn-secondary" id="restartBtn">Играть снова</button>
+        </div>
     </div>
-    <div class="result-box hidden" id="resultBox"></div>
-    <div class="action-row" id="btnRow">
-      <button class="start-btn" id="startBtn" onclick="startGame()">Играть (Elo)</button>
-      <button class="challenge-btn hidden" id="shareBtn" onclick="shareChallenge()">⚔️ Другу</button>
+
+    <!-- Leaderboard Modal -->
+    <div class="modal-overlay" id="lbModal">
+        <div class="modal glass">
+            <h2>🏆 Топ-50 Архонтов</h2>
+            <div id="lbList" style="margin-top: 16px;"></div>
+            <button class="btn-secondary" onclick="document.getElementById('lbModal').classList.remove('active')">Закрыть</button>
+        </div>
     </div>
-  </div>
 
-  <div class="controls">
-    <button class="btn btn-q" onclick="pressOrb('Q')">Q</button>
-    <button class="btn btn-w" onclick="pressOrb('W')">W</button>
-    <button class="btn btn-e" onclick="pressOrb('E')">E</button>
-    <button class="btn btn-r" onclick="invokeSpell()">R</button>
-  </div>
+    <script>
+        // --- CONFIG & STATE ---
+        const SUPABASE_URL = "";
+        const SUPABASE_KEY = "";
+        
+        const SPELLS = [
+            { name: "Cold Snap", keys: "QQQ", id: "invoker_cold_snap" },
+            { name: "Ghost Walk", keys: "QQW", id: "invoker_ghost_walk" },
+            { name: "Ice Wall", keys: "EQQ", id: "invoker_ice_wall" },
+            { name: "E.M.P.", keys: "WWW", id: "invoker_emp" },
+            { name: "Tornado", keys: "QWW", id: "invoker_tornado" },
+            { name: "Alacrity", keys: "EWW", id: "invoker_alacrity" },
+            { name: "Sun Strike", keys: "EEE", id: "invoker_sun_strike" },
+            { name: "Forge Spirit", keys: "EEQ", id: "invoker_forge_spirit" },
+            { name: "Chaos Meteor", keys: "EEW", id: "invoker_chaos_meteor" },
+            { name: "Deafening Blast", keys: "EQW", id: "invoker_deafening_blast" }
+        ];
 
-  <div class="modal hidden" id="leaderModal">
-    <div class="modal-card">
-      <div class="modal-header">
-        <b style="font-size:17px;">🏆 Таблица лидеров (Elo)</b>
-        <button class="top-btn" onclick="toggleLeaderboard()">✕</button>
-      </div>
-      <div id="leaderList"></div>
-    </div>
-  </div>
-<script>
-  const tg = window.Telegram?.WebApp;
-  let playerName = "Invoker Player";
-  let playerId = "local_user";
-  let friendChallenge = null;
+        const COMBOS = [
+            { name: "Teamfight", steps: ["invoker_tornado", "invoker_chaos_meteor", "invoker_deafening_blast"] },
+            { name: "Gank", steps: ["invoker_tornado", "invoker_emp", "invoker_cold_snap"] },
+            { name: "Nuke", steps: ["invoker_tornado", "invoker_sun_strike", "invoker_chaos_meteor"] }
+        ];
 
-  if (tg) {
-    tg.ready();
-    tg.expand();
-    const user = tg.initDataUnsafe?.user;
-    if (user) {
-      playerName = user.first_name + (user.username ? ` (@${user.username})` : '');
-      playerId = String(user.id);
-      document.getElementById('userName').innerText = user.first_name;
-    }
-    const startParam = tg.initDataUnsafe?.start_param;
-    if (startParam && startParam.startsWith('duel_')) {
-      const parts = startParam.split('_');
-      friendChallenge = { time: parseFloat(parts[1]), name: decodeURIComponent(parts[2] || 'Друг') };
-      document.getElementById('spellName').innerText = `Вызов от ${friendChallenge.name}!`;
-      document.getElementById('spellHint').innerText = `Цель: побить время ${friendChallenge.time.toFixed(2)}с`;
-    }
-  }
+        const RANKS = [
+            { max: 999, name: "Herald" }, { max: 1299, name: "Guardian" }, { max: 1599, name: "Crusader" },
+            { max: 1899, name: "Archon" }, { max: 2399, name: "Legend" }, { max: 2999, name: "Ancient" },
+            { max: 3599, name: "Divine" }, { max: 99999, name: "Immortal" }
+        ];
 
-  const ICON_BASE = "https://steamstatic.com" + "/apps/dota2/images/dota_react/abilities/invoker_";
-  const SPELLS = [
-    { id: "cold_snap", name: "Cold Snap", recipe: "QQQ" },
-    { id: "ghost_walk", name: "Ghost Walk", recipe: "QQW" },
-    { id: "ice_wall", name: "Ice Wall", recipe: "EQQ" },
-    { id: "emp", name: "E.M.P.", recipe: "WWW" },
-    { id: "tornado", name: "Tornado", recipe: "QWW" },
-    { id: "alacrity", name: "Alacrity", recipe: "EWW" },
-    { id: "sun_strike", name: "Sun Strike", recipe: "EEE" },
-    { id: "forge_spirit", name: "Forge Spirit", recipe: "EEQ" },
-    { id: "chaos_meteor", name: "Chaos Meteor", recipe: "EEW" },
-    { id: "deafening_blast", name: "Deafening Blast", recipe: "EQW" }
-  ];
+        let state = {
+            mode: 'classic',
+            elo: parseInt(localStorage.getItem('invoker_elo')) || 1500,
+            soundEnabled: true,
+            orbs: [],
+            queue: [],
+            currentIndex: 0,
+            errors: 0,
+            startTime: 0,
+            timerInterval: null,
+            isPlaying: false,
+            opponentTime: 15.0,
+            opponentName: "Средний игрок"
+        };
 
-  const COMBOS = [
-    { title: "Классический прокаст", steps: ["tornado", "chaos_meteor", "deafening_blast"] },
-    { title: "Манабёрн контроль", steps: ["tornado", "emp", "cold_snap"] },
-    { title: "Соло-килл через Санстрайк", steps: ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"] },
-    { title: "Пуш и фарм", steps: ["forge_spirit", "alacrity", "cold_snap"] },
-    { title: "Сейв и отход", steps: ["tornado", "ice_wall", "ghost_walk"] }
-  ];
+        // --- TELEGRAM INIT ---
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        const user = tg.initDataUnsafe?.user || { first_name: "Player", username: "invoker" };
+        document.getElementById('userName').textContent = user.first_name;
+        document.getElementById('userAvatar').textContent = user.first_name.charAt(0).toUpperCase();
+        
+        if (tg.initDataUnsafe?.start_param) {
+            const param = tg.initDataUnsafe.start_param;
+            if (param.startsWith('duel_')) {
+                const parts = param.split('_');
+                state.opponentTime = parseFloat(parts[1]) || 15.0;
+                state.opponentName = parts[2] || "Friend";
+                state.mode = 'classic'; // Force classic for duel
+            }
+        }
 
-  let mode = 'classic';
-  let elo = parseInt(localStorage.getItem('invoker_elo') || '1500');
-  let orbs = [];
-  let queue = [];
-  let currentIndex = 0;
-  let startTime = 0;
-  let timerInterval = null;
-  let isPlaying = false;
-  let mistakes = 0;
-  let lastRunTime = null;
+        // --- AUDIO SYNTH ---
+        let audioCtx;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
 
-  function getSpellById(id) { return SPELLS.find(s => s.id === id); }
-  function getIconUrl(id) { return `${ICON_BASE}${id}.png`; }
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (!state.soundEnabled || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
 
-  function setMode(newMode) {
-    if (isPlaying) return;
-    mode = newMode;
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    document.getElementById(`tab-${newMode}`).classList.add('active');
-    document.getElementById('spellImg').classList.add('hidden');
-    document.getElementById('comboStrip').classList.add('hidden');
-    document.getElementById('resultBox').classList.add('hidden');
-    if (mode === 'classic') {
-      document.getElementById('spellName').innerText = "Режим: Классика";
-      document.getElementById('spellHint').innerText = "10 случайных заклинаний с подсказкой сфер";
-    } else if (mode === 'blind') {
-      document.getElementById('spellName').innerText = "Режим: Вслепую (x1.5 Elo)";
-      document.getElementById('spellHint').innerText = "Без подсказок комбинаций! Только память";
-    } else {
-      document.getElementById('spellName').innerText = "Режим: Комбо-прокасты";
-      document.getElementById('spellHint').innerText = "Отработка 3 боевых связок подряд";
-    }
-  }
+        const sounds = {
+            q: () => playTone(880, 'sine', 0.15, 0.1),
+            w: () => playTone(660, 'sawtooth', 0.15, 0.1),
+            e: () => playTone(440, 'square', 0.15, 0.1),
+            invoke: () => {
+                if (!state.soundEnabled || !audioCtx) return;
+                [523.25, 659.25, 783.99].forEach((f, i) => {
+                    setTimeout(() => playTone(f, 'sine', 0.4, 0.15), i * 50);
+                });
+            },
+            error: () => {
+                if (!state.soundEnabled || !audioCtx) return;
+                playTone(150, 'sawtooth', 0.3, 0.2);
+                playTone(145, 'sawtooth', 0.3, 0.2);
+            }
+        };
 
-  function updateHeader() {
-    document.getElementById('userElo').innerText = `${elo} ELO`;
-    let rank = "Herald";
-    if (elo >= 1200) rank = "Crusader";
-    if (elo >= 1450) rank = "Archon";
-    if (elo >= 1700) rank = "Legend";
-    if (elo >= 2000) rank = "Ancient";
-    if (elo >= 2300) rank = "Divine";
-    if (elo >= 2600) rank = "Immortal";
-    document.getElementById('userRank').innerText = rank;
-  }
-  updateHeader();
+        // --- GAME LOGIC ---
+        function getRank(elo) {
+            return RANKS.find(r => elo <= r.max)?.name || "Immortal";
+        }
 
-  function haptic(type = 'light') {
-    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
-  }
-  function startGame() {
-    isPlaying = true;
-    currentIndex = 0;
-    mistakes = 0;
-    orbs = [];
-    renderOrbs();
-    queue = [];
+        function updateUI() {
+            document.getElementById('userElo').textContent = state.elo;
+            document.getElementById('userRank').textContent = getRank(state.elo);
+            
+            // Orbs
+            for (let i = 0; i < 3; i++) {
+                const orb = document.getElementById(`orb${i+1}`);
+                orb.className = 'orb';
+                if (state.orbs[i]) {
+                    orb.classList.add('filled', state.orbs[i].toLowerCase());
+                }
+            }
+        }
 
-    if (mode === 'combo') {
-      const selectedCombos = [...COMBOS].sort(() => Math.random() - 0.5).slice(0, 3);
-      selectedCombos.forEach(c => {
-        c.steps.forEach((stepId, idx) => {
-          queue.push({ ...getSpellById(stepId), comboTitle: c.title, comboSteps: c.steps, stepIdx: idx });
+        function startGame() {
+            initAudio();
+            state.orbs = [];
+            state.errors = 0;
+            state.currentIndex = 0;
+            state.isPlaying = true;
+            document.getElementById('resultModal').classList.remove('active');
+            document.getElementById('gameArea').classList.remove('shake', 'flash-error', 'flash-success');
+            
+            if (state.mode === 'combo') {
+                const combo = COMBOS[Math.floor(Math.random() * COMBOS.length)];
+                state.queue = combo.steps.map(id => SPELLS.find(s => s.id === id));
+                document.getElementById('comboRibbon').classList.add('visible');
+                document.getElementById('comboRibbon').innerHTML = state.queue.map((s, i) => 
+                    `<div class="combo-step ${i===0?'active':''}" id="combo-${i}">
+                        <img src="https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${s.id}.png" style="width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none'">
+                    </div>`
+                ).join('');
+            } else {
+                state.queue = Array.from({ length: 10 }, () => SPELLS[Math.floor(Math.random() * SPELLS.length)]);
+                document.getElementById('comboRibbon').classList.remove('visible');
+            }
+            
+            loadTarget();
+            state.startTime = Date.now();
+            state.timerInterval = setInterval(() => {
+                const t = ((Date.now() - state.startTime) / 1000).toFixed(2);
+                document.getElementById('timer').textContent = t + 'с';
+            }, 50);
+            updateUI();
+        }
+
+        function loadTarget() {
+            if (state.currentIndex >= state.queue.length) {
+                endGame();
+                return;
+            }
+            const spell = state.queue[state.currentIndex];
+            document.getElementById('spellName').textContent = spell.name;
+            document.getElementById('spellIcon').src = `https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/${spell.id}.png`;
+            document.getElementById('spellIcon').style.display = 'block';
+            document.getElementById('spellFallback').style.display = 'none';
+            
+            const hint = document.getElementById('spellHint');
+            if (state.mode === 'blind') {
+                hint.classList.remove('visible');
+            } else {
+                hint.classList.add('visible');
+                hint.innerHTML = spell.keys.split('').map(k => `<span class="${k.toLowerCase()}">${k}</span>`).join('');
+            }
+            
+            document.getElementById('progress').textContent = state.mode === 'combo' 
+                ? `Связка: ${state.currentIndex + 1}/${state.queue.length}` 
+                : `Этап: ${state.currentIndex + 1}/${state.queue.length}`;
+                
+            // Update combo ribbon
+            if (state.mode === 'combo') {
+                document.querySelectorAll('.combo-step').forEach((el, i) => {
+                    el.classList.remove('active', 'done');
+                    if (i < state.currentIndex) el.classList.add('done');
+                    if (i === state.currentIndex) el.classList.add('active');
+                });
+            }
+        }
+
+        function handleInput(key) {
+            if (!state.isPlaying) return;
+            initAudio();
+            
+            if (key === 'r') {
+                invoke();
+                return;
+            }
+            
+            if (['q', 'w', 'e'].includes(key)) {
+                state.orbs.push(key.toUpperCase());
+                if (state.orbs.length > 3) state.orbs.shift();
+                
+                sounds[key]();
+                if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+                updateUI();
+            }
+        }
+
+        function invoke() {
+            if (!state.isPlaying || state.orbs.length < 3) return;
+            
+            const sortedOrbs = [...state.orbs].sort().join('');
+            const target = state.queue[state.currentIndex];
+            const sortedTarget = target.keys.split('').sort().join('');
+            
+            if (sortedOrbs === sortedTarget) {
+                // Success
+                sounds.invoke();
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                document.getElementById('gameArea').classList.add('flash-success');
+                setTimeout(() => document.getElementById('gameArea').classList.remove('flash-success'), 300);
+                
+                state.currentIndex++;
+                state.orbs = [];
+                updateUI();
+                loadTarget();
+            } else {
+                // Error
+                sounds.error();
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+                state.errors++;
+                document.getElementById('gameArea').classList.add('shake', 'flash-error');
+                setTimeout(() => document.getElementById('gameArea').classList.remove('shake', 'flash-error'), 400);
+            }
+        }
+
+        function endGame() {
+            state.isPlaying = false;
+            clearInterval(state.timerInterval);
+            const finalTime = parseFloat(((Date.now() - state.startTime) / 1000).toFixed(2));
+            
+            // ELO Calculation
+            let eloChange = 0;
+            const isWin = finalTime < state.opponentTime;
+            if (state.mode === 'classic') {
+                eloChange = isWin ? 20 : -15;
+            } else if (state.mode === 'blind') {
+                eloChange = isWin ? 30 : -10;
+            } else {
+                eloChange = isWin ? 25 : -15;
+            }
+            
+            // Bonus for zero errors
+            if (state.errors === 0) eloChange += 10;
+            
+            state.elo = Math.max(0, state.elo + eloChange);
+            localStorage.setItem('invoker_elo', state.elo);
+            updateUI();
+            
+            // Save to Supabase
+            saveScore(user.first_name, state.elo, finalTime, state.mode);
+            
+            // Show Results
+            document.getElementById('resTime').textContent = finalTime + 'с';
+            document.getElementById('resErrors').textContent = state.errors;
+            document.getElementById('resOpponent').textContent = `${state.opponentName} (${state.opponentTime}с)`;
+            document.getElementById('resElo').textContent = (eloChange >= 0 ? '+' : '') + eloChange;
+            document.getElementById('resElo').style.color = eloChange >= 0 ? 'var(--success)' : 'var(--danger)';
+            document.getElementById('resultTitle').textContent = isWin ? '🏆 Победа!' : '⚔️ Поражение';
+            
+            // Challenge Link
+            const shareText = `Я прокастил Инвокера за ${finalTime}с с ${state.errors} ошибками! Сможешь лучше?`;
+            const shareUrl = `https://t.me/share/url?url=${encodeURIComponent('https://t.me/invoker_arena_bot?start=duel_' + finalTime + '_' + user.first_name)}&text=${encodeURIComponent(shareText)}`;
+            document.getElementById('challengeBtn').onclick = () => tg.openTelegramLink(shareUrl);
+            
+            document.getElementById('resultModal').classList.add('active');
+        }
+
+        // --- SUPABASE INTEGRATION ---
+        async function saveScore(name, elo, time, mode) {
+            if (!SUPABASE_URL || !SUPABASE_KEY) return;
+            try {
+                await fetch(`${SUPABASE_URL}/rest/v1/players`, {
+                    method: 'POST',
+                    headers: { 
+                        'apikey': SUPABASE_KEY, 
+                        'Authorization': `Bearer ${SUPABASE_KEY}`, 
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=minimal'
+                    },
+                    body: JSON.stringify({ name, elo, time, mode, created_at: new Date().toISOString() })
+                });
+            } catch (e) { console.error("Supabase save error", e); }
+        }
+
+        async function loadLeaderboard() {
+            const list = document.getElementById('lbList');
+            list.innerHTML = '<div style="text-align:center;padding:20px;">Загрузка...</div>';
+            
+            if (!SUPABASE_URL || !SUPABASE_KEY) {
+                // Fallback Demo Data
+                const demo = [
+                    { name: "Dendi", elo: 3500, time: 12.5 },
+                    { name: "SumaiL", elo: 3450, time: 13.1 },
+                    { name: "Topson", elo: 3200, time: 14.2 },
+                    { name: "Quinn", elo: 3100, time: 14.8 },
+                    { name: "Yatoro", elo: 2950, time: 15.5 },
+                    { name: user.first_name, elo: state.elo, time: 99.9 } // User placeholder
+                ].sort((a,b) => b.elo - a.elo).slice(0, 10);
+                
+                renderLB(demo);
+                return;
+            }
+            
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/players?order=elo.desc&limit=50`, {
+                    headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
+                });
+                const data = await res.json();
+                renderLB(data.length ? data : [{ name: "No data", elo: 0, time: 0 }]);
+            } catch (e) {
+                list.innerHTML = '<div style="text-align:center;color:var(--danger)">Ошибка загрузки</div>';
+            }
+        }
+
+        function renderLB(data) {
+            const list = document.getElementById('lbList');
+            list.innerHTML = data.map((p, i) => `
+                <div class="lb-item">
+                    <div class="lb-rank">#${i + 1}</div>
+                    <div class="lb-name">${p.name}</div>
+                    <div class="lb-elo">${p.elo} ELO</div>
+                    <div class="lb-time">${p.time}с</div>
+                </div>
+            `).join('');
+        }
+
+        // --- EVENT LISTENERS ---
+        document.querySelectorAll('.key-btn').forEach(btn => {
+            btn.addEventListener('touchstart', (e) => { e.preventDefault(); handleInput(btn.dataset.key); });
+            btn.addEventListener('mousedown', (e) => { e.preventDefault(); handleInput(btn.dataset.key); });
         });
-      });
-    } else {
-      for (let i = 0; i < 10; i++) {
-        let next;
-        do { next = SPELLS[Math.floor(Math.random() * SPELLS.length)]; }
-        while (i > 0 && next.id === queue[i - 1].id);
-        queue.push(next);
-      }
-    }
 
-    document.getElementById('btnRow').classList.add('hidden');
-    document.getElementById('resultBox').classList.add('hidden');
-    showTarget();
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            const map = { 'q': 'q', 'й': 'q', 'w': 'w', 'ц': 'w', 'e': 'e', 'у': 'e', 'r': 'r', 'к': 'r', 'enter': 'r', ' ': 'r' };
+            if (map[key]) {
+                e.preventDefault();
+                handleInput(map[key]);
+            }
+        });
 
-    startTime = performance.now();
-    timerInterval = setInterval(() => {
-      document.getElementById('timer').innerText = ((performance.now() - startTime) / 1000).toFixed(2);
-    }, 30);
-  }
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.mode = btn.dataset.mode;
+                startGame();
+            });
+        });
 
-  function showTarget() {
-    const target = queue[currentIndex];
-    document.getElementById('progress').innerText = `${currentIndex}/${queue.length}`;
-    const img = document.getElementById('spellImg');
-    const strip = document.getElementById('comboStrip');
+        document.getElementById('soundToggle').addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('soundToggle').textContent = state.soundEnabled ? '🔊' : '🔇';
+            initAudio();
+        });
 
-    if (mode === 'combo') {
-      img.classList.add('hidden');
-      strip.classList.remove('hidden');
-      strip.innerHTML = target.comboSteps.map((id, i) => {
-        let cls = 'combo-step';
-        if (i < target.stepIdx) cls += ' done';
-        if (i === target.stepIdx) cls += ' active';
-        return `<img class="${cls}" src="${getIconUrl(id)}" />`;
-      }).join('');
-      document.getElementById('spellName').innerText = target.name;
-      document.getElementById('spellHint').innerText = `Связка: ${target.comboTitle}`;
-    } else {
-      strip.classList.add('hidden');
-      img.src = getIconUrl(target.id);
-      img.classList.remove('hidden');
-      document.getElementById('spellName').innerText = target.name;
-      document.getElementById('spellHint').innerText = mode === 'blind'
-        ? "Вспомни комбинацию сфер!"
-        : `Комбинация: ${target.recipe.split('').join(' + ')}`;
-    }
-  }
+        document.getElementById('lbToggle').addEventListener('click', () => {
+            loadLeaderboard();
+            document.getElementById('lbModal').classList.add('active');
+        });
 
-  function pressOrb(type) {
-    if (!isPlaying) return;
-    haptic('light');
-    if (orbs.length >= 3) orbs.shift();
-    orbs.push(type);
-    renderOrbs();
-  }
+        document.getElementById('restartBtn').addEventListener('click', startGame);
 
-  function renderOrbs() {
-    for (let i = 0; i < 3; i++) {
-      const el = document.getElementById(`orb${i}`);
-      el.className = 'orb';
-      el.innerText = orbs[i] || '';
-      if (orbs[i]) el.classList.add(orbs[i]);
-    }
-  }
-
-  function invokeSpell() {
-    if (!isPlaying) return;
-    const currentRecipe = [...orbs].sort().join('');
-    const target = queue[currentIndex];
-
-    if (currentRecipe === target.recipe) {
-      haptic('medium');
-      currentIndex++;
-      if (currentIndex >= queue.length) finishGame();
-      else showTarget();
-    } else {
-      mistakes++;
-      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-      document.getElementById('gameCard').style.borderColor = '#ef4444';
-      setTimeout(() => document.getElementById('gameCard').style.borderColor = '#2a2f4a', 200);
-    }
-  }
-
-  function finishGame() {
-    isPlaying = false;
-    clearInterval(timerInterval);
-    const totalTime = (performance.now() - startTime) / 1000;
-    lastRunTime = totalTime;
-    document.getElementById('progress').innerText = `${queue.length}/${queue.length}`;
-    document.getElementById('timer').innerText = totalTime.toFixed(2);
-    document.getElementById('spellImg').classList.add('hidden');
-    document.getElementById('comboStrip').classList.add('hidden');
-
-    const enemyTime = friendChallenge
-      ? friendChallenge.time
-      : +(Math.max(5.5, 21 - (elo - 1000) * 0.008) + (Math.random() * 2.2 - 1.1)).toFixed(2);
-
-    const won = totalTime < enemyTime;
-    const mult = mode === 'blind' ? 1.5 : 1;
-    const delta = won ? Math.round(25 * mult) : -Math.round(20 / mult);
-    elo = Math.max(100, elo + delta);
-    localStorage.setItem('invoker_elo', elo);
-    updateHeader();
-    saveScoreToCloud(totalTime);
-
-    document.getElementById('spellName').innerText = won ? "ПОБЕДА!" : "ПОРАЖЕНИЕ";
-    document.getElementById('spellHint').innerText = `Ошибок: ${mistakes} | Режим: ${mode.toUpperCase()}`;
-
-    const resBox = document.getElementById('resultBox');
-    resBox.classList.remove('hidden');
-    resBox.innerHTML = `
-      Твоё время: <b>${totalTime.toFixed(2)}с</b> | ${friendChallenge ? friendChallenge.name : 'Соперник'}: <b>${enemyTime}с</b><br/>
-      Рейтинг: <span class="elo-diff ${won ? 'plus' : 'minus'}">${delta > 0 ? '+' + delta : delta} ELO</span>
-    `;
-
-    friendChallenge = null;
-    document.getElementById('startBtn').innerText = "Ещё раз";
-    document.getElementById('shareBtn').classList.remove('hidden');
-    document.getElementById('btnRow').classList.remove('hidden');
-  }
-
-  function shareChallenge() {
-    if (!lastRunTime) return;
-    const param = `duel_${lastRunTime.toFixed(2)}_${encodeURIComponent(playerName.split(' ')[0])}`;
-    const link = "https://t.me" + `/invoker_arena_bot/app?startapp=${param}`;
-    const text = `⚔️ Я прокастовал в Invoker Arena за ${lastRunTime.toFixed(2)}с! Попробуй побить мой рекорд:`;
-    if (tg) tg.openTelegramLink("https://t.me" + `/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`);
-  }
-
-  const SUPABASE_URL = "";
-  const SUPABASE_KEY = "";
-
-  async function saveScoreToCloud(bestTime) {
-    if (!SUPABASE_URL) return;
-    await fetch(`${SUPABASE_URL}/rest/v1/players`, {
-      method: 'POST',
-      headers: {
-        'apikey': SUPABASE_KEY,
-        'Authorization': `Bearer ${SUPABASE_KEY}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'resolution=merge-duplicates'
-      },
-      body: JSON.stringify({ id: playerId, name: playerName, elo: elo, best_time: bestTime })
-    });
-  }
-
-  async function toggleLeaderboard() {
-    const modal = document.getElementById('leaderModal');
-    modal.classList.toggle('hidden');
-    if (modal.classList.contains('hidden')) return;
-
-    const list = document.getElementById('leaderList');
-    if (!SUPABASE_URL) {
-      list.innerHTML = `
-        <div class="leader-row"><span>1. ${playerName} (Ты)</span><b>${elo} ELO</b></div>
-        <div class="leader-row"><span>2. Miracle- Bot</span><b>2450 ELO</b></div>
-        <div class="leader-row"><span>3. Sumiya Bot</span><b>2180 ELO</b></div>
-        <div style="font-size:12px; color:var(--muted); margin-top:10px; text-align:center;">
-          Подключим Supabase, чтобы здесь отображались все реальные игроки!
-        </div>`;
-      return;
-    }
-    list.innerHTML = "Загрузка...";
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/players?select=*&order=elo.desc&limit=50`, {
-      headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
-    });
-    const data = await res.json();
-    list.innerHTML = data.map((p, idx) =>
-      `<div class="leader-row"><span>${idx + 1}. ${p.name}</span><b>${p.elo} ELO</b></div>`
-    ).join('');
-  }
-
-  document.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    if (key === 'q' || key === 'й') pressOrb('Q');
-    if (key === 'w' || key === 'ц') pressOrb('W');
-    if (key === 'e' || key === 'у') pressOrb('E');
-    if (key === 'r' || key === 'к') invokeSpell();
-  });
-</script>
+        // Init
+        updateUI();
+        startGame();
+    </script>
 </body>
 </html>
