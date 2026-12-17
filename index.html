@@ -192,6 +192,15 @@
     </div>
   </div>
 
+  <div class="modal hide" id="nickModal">
+    <div class="mcard" style="text-align:center;">
+      <h3 style="margin-bottom:6px; font-size:18px;">Выберите никнейм</h3>
+      <p style="font-size:12px; color:#8e8e93; margin-bottom:14px;">Он будет отображаться в общем рейтинге. Повторять чужие ники нельзя.</p>
+      <input id="nickInp" type="text" maxlength="18" placeholder="Ваш ник (от 3 символов)" style="width:100%; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,0.15); background:#0b0f19; color:#fff; font-size:15px; outline:none; margin-bottom:8px;" />
+      <div id="nickErr" style="color:#ff453a; font-size:12px; min-height:18px; margin-bottom:8px;"></div>
+      <button class="btn-go" id="nickSaveBtn" style="max-width:100%;" onclick="saveNick()">Продолжить</button>
+    </div>
+  </div>
 <script>
   const tg = window.Telegram?.WebApp;
   if (tg) {
@@ -199,131 +208,119 @@
     tg.expand();
   }
 
-  const SB_URL = "https://irhgggnjfdlpghdzchza.supabase.co";
+  const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-  // 1. Очистка старых общих ключей localStorage для предотвращения смешивания данных
-  localStorage.removeItem('inv_name');
-  localStorage.removeItem('inv_elo');
-  localStorage.removeItem('inv_uid');
+   let mode = 'classic';
+  let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
+  let uName = localStorage.getItem('inv_name') || "";
+  let uId = localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
 
-  let mode = 'classic';
-  let uId = '';
-  let uName = '';
-  let elo = 1500;
-  let initAttempts = 0;
-
-  function getTgDisplayName(user) {
-    if (!user) {
-      return '@player' + Math.floor(1000 + Math.random() * 9000);
-    }
-    if (user.username) {
-      return '@' + user.username;
-    }
-    if (user.first_name) {
-      return user.first_name + String(user.id).slice(-4);
-    }
-    return '@player' + Math.floor(1000 + Math.random() * 9000);
-  }
-
-  function updateUI() {
-    document.getElementById('uname').innerText = uName;
-    document.getElementById('uelo').innerText = elo;
-    document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
-    let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
-    document.getElementById('urank').innerText = r;
-  }
-
-  async function syncWithSupabase() {
-    try {
-      // Подтягиваем актуальный ELO и имя из базы
-      const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo,best_time`, {
-        headers: { 'apikey': SB_KEY }
-      });
-      
-      if (!res.ok) throw new Error('Network response was not ok');
-      
-      const data = await res.json();
-      
-      if (data && data.length > 0) {
-        // Игрок существует: обновляем локальный ELO из базы
-        elo = data[0].elo !== null && data[0].elo !== undefined ? data[0].elo : 1500;
-        
-        // Принудительно обновляем имя в базе, чтобы оно соответствовало строгому правилу генерации
-        if (data[0].name !== uName) {
-          await fetch(`${SB_URL}/rest/v1/players`, {
-            method: 'POST',
-            headers: { 
-              'apikey': SB_KEY, 
-              'Content-Type': 'application/json',
-              'Prefer': 'resolution=merge-duplicates'
-            },
-            body: JSON.stringify({ id: uId, name: uName, elo: elo })
-          });
-        }
-      } else {
-        // Игрока нет в базе: создаем новую запись со стартовым 1500 ELO
-        elo = 1500;
-        await fetch(`${SB_URL}/rest/v1/players`, {
-          method: 'POST',
-          headers: { 
-            'apikey': SB_KEY, 
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ id: uId, name: uName, elo: 1500, best_time: null })
-        });
-      }
-      
-      // Сохраняем в изолированный кэш
-      localStorage.setItem(`inv_elo_${uId}`, elo);
-      localStorage.setItem(`inv_name_${uId}`, uName);
-      updateUI();
-      
-    } catch (e) {
-      console.error("Supabase sync error:", e);
-      // В случае ошибки сети полагаемся на кэш или дефолтные значения
-    }
-  }
-
-  function initializeUser() {
-    let user = tg?.initDataUnsafe?.user;
-    
-    // Запасной вариант: парсинг initData
-    if (!user && tg?.initData) {
+  function readTgUser() {
+    const w = window.Telegram?.WebApp;
+    let u = w?.initDataUnsafe?.user;
+    if (!u && w?.initData) {
       try {
-        const params = new URLSearchParams(tg.initData);
-        const userStr = params.get('user');
-        if (userStr) user = JSON.parse(userStr);
+        const p = new URLSearchParams(w.initData);
+        if (p.get('user')) u = JSON.parse(p.get('user'));
+      } catch (e) {}
+    }
+    return u || null;
+  }
+
+  function getTgDisplayName() {
+    if (!tgUser || !tgUser.username) return "";
+    return "@" + tgUser.username;
+  }
+
+  function setActiveUser(name, newElo) {
+    uName = name;
+    if (typeof newElo === 'number') {
+      elo = newElo;
+      localStorage.setItem('inv_elo', elo);
+      document.getElementById('uelo').innerText = elo;
+      let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
+      document.getElementById('urank').innerText = r;
+    }
+    localStorage.setItem('inv_name', uName);
+    localStorage.setItem('inv_uid', uId);
+    document.getElementById('uname').innerText = uName;
+    document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
+  }
+
+  async function saveNick() {
+    const inp = document.getElementById('nickInp');
+    const err = document.getElementById('nickErr');
+    const btn = document.getElementById('nickSaveBtn');
+      let val = inp.value.trim();
+    if (val && !val.startsWith('@')) val = '@' + val;
+
+    if (val.length < 3) { err.innerText = "Минимум 3 символа"; return; }
+    btn.disabled = true; btn.innerText = "Сохранение..."; err.innerText = "";
+
+    try {
+      await fetch(`${SB_URL}/rest/v1/players`, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: uId, name: val, elo: elo, best_time: null })
+      });
+    } catch (e) {}
+
+    setActiveUser(val);
+    document.getElementById('nickModal').classList.add('hide');
+    btn.disabled = false; btn.innerText = "Продолжить";
+  }
+
+      async function initUser() {
+    const tgUser = readTgUser();
+    if (tgUser?.id) uId = "tg_" + tgUser.id;
+
+    let autoName = "";
+    if (tgUser?.username) {
+      autoName = "@" + tgUser.username;
+    } else if (tgUser?.first_name) {
+      autoName = tgUser.first_name + (tgUser?.id ? (" #" + String(tgUser.id).slice(-4)) : "");
+    } else if (tgUser?.id) {
+      autoName = "@user" + tgUser.id;
+    }
+
+    // 1. Сразу скрываем окно ввода ника и показываем профиль из кэша или Telegram
+    document.getElementById('nickModal').classList.add('hide');
+    const instantName = autoName || uName || ("@player" + Math.floor(1000 + Math.random() * 9000));
+    setActiveUser(instantName);
+
+    // 2. Тихая синхронизация с базой Supabase в фоне по tg_id
+    if (tgUser?.id) {
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
+          headers: { 'apikey': SB_KEY }
+        });
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
+          const finalName = autoName || rows[0].name;
+          setActiveUser(finalName, rows[0].elo);
+          if (finalName !== rows[0].name) {
+            fetch(`${SB_URL}/rest/v1/players`, {
+              method: 'POST',
+              headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({ id: uId, name: finalName, elo: rows[0].elo })
+            }).catch(() => {});
+          }
+          return;
+        }
       } catch (e) {}
     }
 
-    // Повторная проверка инициализации через 300 мс (для Telegram Desktop)
-    if (!user && initAttempts < 5) {
-      initAttempts++;
-      setTimeout(initializeUser, 300);
-      return;
-    }
-
-    // Фолбэк, если вне Telegram или данные так и не пришли
-    if (!user) {
-      user = { id: 'browser_' + Math.floor(Math.random() * 100000) };
-    }
-
-    uId = 'tg_' + user.id;
-    uName = getTgDisplayName(user);
-
-    // Мгновенная загрузка из изолированного кэша для отображения до ответа базы
-    const cachedElo = localStorage.getItem(`inv_elo_${uId}`);
-    const cachedName = localStorage.getItem(`inv_name_${uId}`);
-    if (cachedElo) elo = parseInt(cachedElo, 10);
-    if (cachedName) uName = cachedName;
-
-    updateUI();
-    syncWithSupabase();
+    // 3. Авторегистрация в базе, если игрок зашёл впервые
+    fetch(`${SB_URL}/rest/v1/players`, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: uId, name: instantName, elo: elo })
+    }).catch(() => {});
   }
+  initUser();
 
-  // Запуск процесса инициализации
-  initializeUser();
+
 
   const ICONS = {
     def: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ffd60a" stroke-width="1.7"><polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8"/></svg>',
@@ -369,6 +366,12 @@
     el.innerHTML = `<img src="${url}" style="width:100%;height:100%;object-fit:cover;border-radius:20px;" onerror="this.parentElement.innerHTML=ICONS['${id}']">`;
   }
   renderArt('def');
+  function updElo() {
+    document.getElementById('uelo').innerText = elo;
+    let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
+    document.getElementById('urank').innerText = r;
+  }
+  updElo();
 
   function setM(m) {
     if (run) return;
@@ -443,10 +446,7 @@
     const won = t < et;
     const diff = won ? (mode === 'blind' ? 35 : 24) : -18;
     elo = Math.max(100, elo + diff);
-    
-    // Обновляем изолированный кэш
-    localStorage.setItem(`inv_elo_${uId}`, elo);
-    updateUI();
+    localStorage.setItem('inv_elo', elo); updElo();
 
     document.getElementById('rt').innerText = won ? 'Победа' : 'Поражение';
     document.getElementById('rv').innerText = t.toFixed(2) + 'с';
@@ -454,8 +454,7 @@
     document.getElementById('rd').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
     document.getElementById('res').classList.remove('hide');
 
-    // Синхронизация нового ELO с Supabase (только apikey)
-    if (uId) {
+    if (uName) {
       try {
         await fetch(`${SB_URL}/rest/v1/players`, {
           method: 'POST',
@@ -466,9 +465,7 @@
           },
           body: JSON.stringify({ id: uId, name: uName, elo: elo, best_time: t })
         });
-      } catch (e) {
-        console.error("Failed to update ELO in Supabase", e);
-      }
+      } catch (e) {}
     }
   }
 
@@ -482,7 +479,7 @@
       });
       const d = await res.json();
       if (!res.ok) {
-        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY или RLS.</div>`;
+        l.innerHTML = `<div style="color:#ff453a;font-size:12px;">Ошибка БД (${res.status}): проверь SB_KEY (anon public) или RLS-политики таблицы players.</div>`;
         return;
       }
       if (Array.isArray(d) && d.length > 0) {
