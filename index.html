@@ -209,7 +209,7 @@
   }
 
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
-  const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlyaGdnZ25qZmRscGdoZHpjaHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MjAzMjksImV4cCI6MjExMzA5NjMyOX0.jBtY1FE6TFkzYwt7NUpPbMHI5tne8WjEomSoKVsTHa8";
+  const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
   let mode = 'classic';
   let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
@@ -237,7 +237,7 @@
 
     try {
       const checkRes = await fetch(`${SB_URL}/rest/v1/players?name=ilike.${encodeURIComponent(val)}&select=id`, {
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+       headers: { 'apikey': SB_KEY }
       });
       if (checkRes.ok) {
         const existing = await checkRes.json();
@@ -252,7 +252,6 @@
         method: 'POST',
         headers: {
           'apikey': SB_KEY,
-          'Authorization': `Bearer ${SB_KEY}`,
           'Content-Type': 'application/json',
           'Prefer': 'resolution=merge-duplicates'
         },
@@ -418,7 +417,6 @@
           method: 'POST',
           headers: {
             'apikey': SB_KEY,
-            'Authorization': `Bearer ${SB_KEY}`,
             'Content-Type': 'application/json',
             'Prefer': 'resolution=merge-duplicates'
           },
@@ -434,7 +432,7 @@
     l.innerHTML = 'Загрузка...';
     try {
       const res = await fetch(`${SB_URL}/rest/v1/players?select=name,elo&order=elo.desc&limit=20`, {
-        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+        headers: { 'apikey': SB_KEY }
       });
       const d = await res.json();
       if (!res.ok) {
