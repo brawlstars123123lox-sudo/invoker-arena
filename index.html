@@ -211,18 +211,27 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
+  const tgUser = tg?.initDataUnsafe?.user;
   let mode = 'classic';
   let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
   let uName = localStorage.getItem('inv_name') || "";
-  let uId = localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
+  let uId = tgUser?.id ? ("tg_" + tgUser.id) : (localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999)));
 
-  function setActiveUser(name) {
+  function setActiveUser(name, newElo) {
     uName = name;
+    if (typeof newElo === 'number') {
+      elo = newElo;
+      localStorage.setItem('inv_elo', elo);
+      document.getElementById('uelo').innerText = elo;
+      let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
+      document.getElementById('urank').innerText = r;
+    }
     localStorage.setItem('inv_name', uName);
     localStorage.setItem('inv_uid', uId);
     document.getElementById('uname').innerText = uName;
     document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
   }
+
 
   async function saveNick() {
     const inp = document.getElementById('nickInp');
@@ -273,16 +282,33 @@
     btn.disabled = false; btn.innerText = "Продолжить";
   }
 
-  if (uName) {
-    setActiveUser(uName);
-    fetch(`${SB_URL}/rest/v1/players`, {
-      method: 'POST',
-      headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-      body: JSON.stringify({ id: uId, name: uName, elo: elo })
-    }).catch(() => {});
-  } else {
-    document.getElementById('nickModal').classList.remove('hide');
-  }
+  (async function syncProfile() {
+    if (tgUser?.id) {
+      try {
+        const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
+          headers: { 'apikey': SB_KEY }
+        });
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
+          setActiveUser(rows[0].name, rows[0].elo);
+          document.getElementById('nickModal').classList.add('hide');
+          return;
+        }
+      } catch (e) {}
+    }
+
+    if (uName) {
+      setActiveUser(uName);
+      fetch(`${SB_URL}/rest/v1/players`, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+        body: JSON.stringify({ id: uId, name: uName, elo: elo })
+      }).catch(() => {});
+    } else {
+      document.getElementById('nickModal').classList.remove('hide');
+    }
+  })();
+
 
 
   const ICONS = {
