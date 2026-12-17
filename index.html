@@ -211,11 +211,17 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-  const tgUser = tg?.initDataUnsafe?.user;
+    const tgUser = tg?.initDataUnsafe?.user;
   let mode = 'classic';
   let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
   let uName = localStorage.getItem('inv_name') || "";
   let uId = tgUser?.id ? ("tg_" + tgUser.id) : (localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999)));
+
+  function getTgDisplayName() {
+    if (!tgUser) return "";
+    if (tgUser.username) return "@" + tgUser.username;
+    return [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ").trim();
+  }
 
   function setActiveUser(name, newElo) {
     uName = name;
@@ -232,7 +238,6 @@
     document.getElementById('ava').innerText = (uName.replace('@', '')[0] || 'P').toUpperCase();
   }
 
-
   async function saveNick() {
     const inp = document.getElementById('nickInp');
     const err = document.getElementById('nickErr');
@@ -240,80 +245,59 @@
     const val = inp.value.trim();
 
     if (val.length < 3) { err.innerText = "Минимум 3 символа"; return; }
-    if (!/^[a-zA-Zа-яА-ЯёЁ0-9_@.-]+$/.test(val)) { err.innerText = "Только буквы, цифры и _ . -"; return; }
-
-    btn.disabled = true; btn.innerText = "Проверка..."; err.innerText = "";
+    btn.disabled = true; btn.innerText = "Сохранение..."; err.innerText = "";
 
     try {
-      const checkRes = await fetch(`${SB_URL}/rest/v1/players?name=ilike.${encodeURIComponent(val)}&select=id`, {
-       headers: { 'apikey': SB_KEY }
-      });
-      if (checkRes.ok) {
-        const existing = await checkRes.json();
-        if (Array.isArray(existing) && existing.length > 0 && existing[0].id !== uId) {
-          err.innerText = "Этот ник уже занят другим игроком";
-          btn.disabled = false; btn.innerText = "Продолжить";
-          return;
-        }
-      }
-
-      const saveRes = await fetch(`${SB_URL}/rest/v1/players`, {
+      await fetch(`${SB_URL}/rest/v1/players`, {
         method: 'POST',
-        headers: {
-          'apikey': SB_KEY,
-          'Content-Type': 'application/json',
-          'Prefer': 'resolution=merge-duplicates'
-        },
+        headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
         body: JSON.stringify({ id: uId, name: val, elo: elo, best_time: null })
       });
+    } catch (e) {}
 
-      if (!saveRes.ok && saveRes.status === 409) {
-        err.innerText = "Этот ник уже занят";
-        btn.disabled = false; btn.innerText = "Продолжить";
-        return;
-      }
-
-      setActiveUser(val);
-      document.getElementById('nickModal').classList.add('hide');
-    } catch (e) {
-      setActiveUser(val);
-      document.getElementById('nickModal').classList.add('hide');
-    }
+    setActiveUser(val);
+    document.getElementById('nickModal').classList.add('hide');
     btn.disabled = false; btn.innerText = "Продолжить";
   }
 
-  (async function syncProfile() {
-    const query = tgUser?.id
-      ? `id=eq.${encodeURIComponent(uId)}`
-      : (uName ? `name=ilike.${encodeURIComponent(uName)}` : null);
+  (async function initUser() {
+    const autoName = getTgDisplayName();
 
-    if (query) {
+    if (tgUser?.id) {
       try {
-        const res = await fetch(`${SB_URL}/rest/v1/players?${query}&select=id,name,elo`, {
+        const res = await fetch(`${SB_URL}/rest/v1/players?id=eq.${encodeURIComponent(uId)}&select=name,elo`, {
           headers: { 'apikey': SB_KEY }
         });
         const rows = await res.json();
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].name) {
-          uId = rows[0].id;
-          setActiveUser(rows[0].name, rows[0].elo);
+        if (Array.isArray(rows) && rows.length > 0) {
+          const finalName = autoName || rows[0].name;
+          setActiveUser(finalName, rows[0].elo);
           document.getElementById('nickModal').classList.add('hide');
+          if (autoName && autoName !== rows[0].name) {
+            fetch(`${SB_URL}/rest/v1/players`, {
+              method: 'POST',
+              headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+              body: JSON.stringify({ id: uId, name: autoName, elo: rows[0].elo })
+            }).catch(() => {});
+          }
           return;
         }
       } catch (e) {}
     }
 
-    if (uName) {
-      setActiveUser(uName);
+    const startName = autoName || uName;
+    if (startName) {
+      setActiveUser(startName);
+      document.getElementById('nickModal').classList.add('hide');
       fetch(`${SB_URL}/rest/v1/players`, {
         method: 'POST',
         headers: { 'apikey': SB_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
-        body: JSON.stringify({ id: uId, name: uName, elo: elo })
+        body: JSON.stringify({ id: uId, name: startName, elo: elo })
       }).catch(() => {});
     } else {
       document.getElementById('nickModal').classList.remove('hide');
     }
   })();
-
 
 
   const ICONS = {
