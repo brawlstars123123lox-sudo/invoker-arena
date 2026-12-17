@@ -4,112 +4,145 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Invoker Arena</title>
-  <script src="https://telegram.org"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #0c1017; --card: rgba(255,255,255,0.03); --border: rgba(255,255,255,0.08);
-      --text: #f1f5f9; --muted: #64748b;
-      --q: #38bdf8; --w: #e879f9; --e: #fb923c; --r: #facc15;
-      --win: #34d399; --lose: #f87171;
+      --bg: #000000;
+      --surface: rgba(28, 28, 30, 0.78);
+      --surface-solid: #1c1c1e;
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #ffffff;
+      --muted: #8e8e93;
+      --q: #0a84ff;
+      --w: #bf5af2;
+      --e: #ff9f0a;
+      --r: #ffd60a;
+      --win: #30d158;
+      --lose: #ff453a;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     body {
-      background: radial-gradient(circle at 50% 25%, #162032 0%, var(--bg) 75%);
-      color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #1c1c24 0%, #000000 75%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
       height: 100dvh; max-height: 100dvh; overflow: hidden;
       display: flex; flex-direction: column; justify-content: space-between;
-      padding: 10px 14px 12px;
+      padding: 12px 16px 14px;
+      -webkit-font-smoothing: antialiased;
     }
     .header {
       display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); border: 1px solid var(--border);
-      padding: 10px 14px; border-radius: 16px;
+      background: var(--surface); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 0.5px solid var(--border); padding: 10px 14px; border-radius: 18px;
     }
-    .profile { display: flex; align-items: center; gap: 12px; }
+    .profile { display: flex; align-items: center; gap: 11px; }
     .avatar {
-      width: 38px; height: 38px; border-radius: 11px; background: rgba(255,255,255,0.06);
-      border: 1px solid var(--border); color: var(--text); font-weight: 700;
-      display: flex; align-items: center; justify-content: center; font-size: 16px;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(180deg, #3a3a3c, #2c2c2e);
+      border: 0.5px solid var(--border); color: var(--text);
+      font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center;
     }
-    .uname { font-weight: 700; font-size: 15px; }
-    .urank { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .urank span { color: var(--r); font-weight: 700; }
+    .uname { font-weight: 600; font-size: 15px; letter-spacing: -0.2px; }
+    .urank { font-size: 12px; color: var(--muted); margin-top: 1px; font-weight: 500; }
+    .urank span { color: var(--text); font-weight: 600; }
     .h-actions { display: flex; gap: 8px; }
     .icon-btn {
-      background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: #cbd5e1;
-      width: 38px; height: 38px; border-radius: 11px; font-size: 16px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.08); border: none; color: var(--text);
+      width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; transition: 0.15s;
     }
-    .tabs {
+    .icon-btn:active { transform: scale(0.92); background: rgba(255, 255, 255, 0.15); }
+    .segmented {
       display: grid; grid-template-columns: repeat(3, 1fr);
-      background: var(--card); border: 1px solid var(--border);
-      padding: 4px; border-radius: 14px; margin-top: 10px;
+      background: rgba(118, 118, 128, 0.24); padding: 2px; border-radius: 10px; margin-top: 10px;
     }
-    .tab {
-      background: transparent; border: none; color: #94a3b8; padding: 9px 4px;
-      border-radius: 10px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px;
-      text-transform: uppercase; cursor: pointer; transition: 0.15s;
+    .seg-btn {
+      background: transparent; border: none; color: var(--muted); padding: 6px 4px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; letter-spacing: -0.1px;
+      cursor: pointer; transition: 0.2s;
     }
-    .tab.active { background: rgba(255,255,255,0.07); color: var(--r); }
+    .seg-btn.active {
+      background: #3a3a3c; color: var(--text);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
     .arena {
       flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 12px; text-align: center; min-height: 0;
+      gap: 14px; text-align: center; min-height: 0;
     }
-    .timer { font-size: 40px; font-weight: 300; font-variant-numeric: tabular-nums; letter-spacing: -1px; line-height: 1; }
-    .progress { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px; }
-    .spell-box { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 0; }
-    .spell-box.shake { animation: shake 0.3s; }
-    @keyframes shake { 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+    .timer {
+      font-size: 46px; font-weight: 200; font-variant-numeric: tabular-nums;
+      letter-spacing: -1.5px; line-height: 1;
+    }
+    .progress {
+      font-size: 11px; color: var(--muted); font-weight: 600;
+      letter-spacing: 1.2px; text-transform: uppercase; margin-top: 4px;
+    }
+    .spell-stage {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 4px 0; transition: transform 0.15s;
+    }
+    .spell-stage.shake { animation: shake 0.28s; }
+    @keyframes shake { 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
     .spell-icon {
-      width: 84px; height: 84px; border-radius: 18px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.1);
-      margin-bottom: 12px; object-fit: cover; background: #1e293b;
+      width: 88px; height: 88px; border-radius: 22px;
+      border: 0.5px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+      margin-bottom: 14px; object-fit: cover; background: #1c1c1e;
     }
-    .combo-row { display: flex; gap: 8px; margin-bottom: 12px; }
-    .c-step { width: 46px; height: 46px; border-radius: 12px; border: 2px solid transparent; opacity: 0.35; transition: 0.15s; }
-    .c-step.active { opacity: 1; border-color: var(--r); transform: scale(1.1); box-shadow: 0 0 15px rgba(250,204,21,0.3); }
+    .combo-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .c-step {
+      width: 48px; height: 48px; border-radius: 13px; border: 1.5px solid transparent;
+      opacity: 0.32; transition: 0.18s; object-fit: cover;
+    }
+    .c-step.active { opacity: 1; border-color: var(--text); transform: scale(1.08); }
     .c-step.done { opacity: 0.85; border-color: var(--win); }
-    .spell-name { font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
-    .spell-hint { font-size: 17px; font-weight: 800; letter-spacing: 5px; margin-top: 6px; min-height: 22px; }
-    .c-Q { color: var(--q); text-shadow: 0 0 12px rgba(56,189,248,0.4); }
-    .c-W { color: var(--w); text-shadow: 0 0 12px rgba(232,121,249,0.4); }
-    .c-E { color: var(--e); text-shadow: 0 0 12px rgba(251,146,60,0.4); }
-    .orbs { display: flex; gap: 14px; justify-content: center; margin-top: 4px; }
+    .spell-name { font-size: 24px; font-weight: 600; letter-spacing: -0.4px; }
+    .spell-hint { font-size: 15px; font-weight: 600; letter-spacing: 5px; margin-top: 6px; min-height: 20px; }
+    .c-Q { color: var(--q); }
+    .c-W { color: var(--w); }
+    .c-E { color: var(--e); }
+    .orbs { display: flex; gap: 14px; justify-content: center; margin-top: 2px; }
     .orb {
-      width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.03);
-      border: 1.5px solid rgba(255,255,255,0.1); display: flex; align-items: center;
-      justify-content: center; font-weight: 800; font-size: 17px; transition: 0.12s;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 16px; transition: 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
-    .orb.Q { background: var(--q); border-color: var(--q); color: #082f49; box-shadow: 0 0 18px rgba(56,189,248,0.5); }
-    .orb.W { background: var(--w); border-color: var(--w); color: #4a044e; box-shadow: 0 0 18px rgba(232,121,249,0.5); }
-    .orb.E { background: var(--e); border-color: var(--e); color: #431407; box-shadow: 0 0 18px rgba(251,146,60,0.5); }
-    .start-btn {
-      background: linear-gradient(135deg, #facc15, #eab308); color: #0f172a;
-      border: none; border-radius: 14px; padding: 13px 28px; font-size: 15px;
-      font-weight: 800; cursor: pointer; width: 100%; max-width: 280px;
-      box-shadow: 0 6px 20px rgba(250,204,21,0.25);
+    .orb.Q { background: var(--q); border-color: var(--q); color: #fff; box-shadow: 0 0 20px rgba(10, 132, 255, 0.45); }
+    .orb.W { background: var(--w); border-color: var(--w); color: #fff; box-shadow: 0 0 20px rgba(191, 90, 242, 0.45); }
+    .orb.E { background: var(--e); border-color: var(--e); color: #fff; box-shadow: 0 0 20px rgba(255, 159, 10, 0.45); }
+    .primary-btn {
+      background: #ffffff; color: #000000; border: none; border-radius: 14px;
+      padding: 14px 24px; font-size: 15px; font-weight: 600; letter-spacing: -0.2px;
+      cursor: pointer; width: 100%; max-width: 280px; transition: 0.15s;
     }
+    .primary-btn:active { transform: scale(0.97); opacity: 0.9; }
     .controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
     .k-btn {
-      border: none; border-radius: 14px; height: 58px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; font-size: 20px; font-weight: 900;
-      cursor: pointer; transition: transform 0.05s;
+      background: var(--surface-solid); border: 0.5px solid var(--border);
+      border-radius: 16px; height: 60px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 20px; font-weight: 600;
+      color: var(--text); cursor: pointer; transition: 0.08s; position: relative; overflow: hidden;
     }
-    .k-btn span { font-size: 10px; opacity: 0.7; font-weight: 700; }
-    .k-btn:active { transform: scale(0.93); }
-    .bq { background: var(--q); color: #082f49; }
-    .bw { background: var(--w); color: #4a044e; }
-    .be { background: var(--e); color: #431407; }
-    .br { background: var(--r); color: #422006; }
+    .k-btn::after {
+      content: ""; position: absolute; bottom: 0; left: 25%; right: 25%; height: 3px; border-radius: 3px 3px 0 0;
+    }
+    .bq::after { background: var(--q); }
+    .bw::after { background: var(--w); }
+    .be::after { background: var(--e); }
+    .br::after { background: var(--r); }
+    .k-btn span { font-size: 10px; color: var(--muted); font-weight: 500; margin-top: 1px; }
+    .k-btn:active { transform: scale(0.94); background: #2c2c2e; }
     .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 50;
-      display: flex; align-items: center; justify-content: center; padding: 16px;
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .m-card {
-      background: #131824; border: 1px solid var(--border); border-radius: 18px;
-      padding: 18px; width: 100%; max-width: 340px; max-height: 80dvh; overflow-y: auto;
+      background: #1c1c1e; border: 0.5px solid var(--border); border-radius: 22px;
+      padding: 20px; width: 100%; max-width: 340px; max-height: 80dvh; overflow-y: auto;
     }
-    .row { display: flex; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .row { display: flex; justify-content: space-between; padding: 11px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -120,38 +153,41 @@
         <div class="avatar" id="uAvatar">P</div>
         <div>
           <div class="uname" id="uName">Player</div>
-          <div class="urank"><span id="uRank">Archon</span> | <span id="uElo">1500</span> ELO</div>
+          <div class="urank"><span id="uRank">Archon</span> · <span id="uElo">1500</span> ELO</div>
         </div>
       </div>
       <div class="h-actions">
-        <button class="icon-btn" id="sndBtn" onclick="toggleSound()">🔊</button>
-        <button class="icon-btn" onclick="openTop()">🏆</button>
+        <button class="icon-btn" id="sndBtn" onclick="toggleSound()" aria-label="Sound">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        </button>
+        <button class="icon-btn" onclick="openTop()" aria-label="Leaderboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        </button>
       </div>
     </div>
-    <div class="tabs">
-      <button class="tab active" id="t-classic" onclick="setMode('classic')">КЛАССИКА</button>
-      <button class="tab" id="t-blind" onclick="setMode('blind')">ВСЛЕПУЮ</button>
-      <button class="tab" id="t-combo" onclick="setMode('combo')">КОМБО</button>
+    <div class="segmented">
+      <button class="seg-btn active" id="t-classic" onclick="setMode('classic')">Классика</button>
+      <button class="seg-btn" id="t-blind" onclick="setMode('blind')">Вслепую</button>
+      <button class="seg-btn" id="t-combo" onclick="setMode('combo')">Комбо</button>
     </div>
   </div>
-
   <div class="arena">
     <div>
       <div class="timer" id="timer">0.00</div>
-      <div class="progress" id="progress">ГОТОВ К МАТЧУ</div>
+      <div class="progress" id="progress">Ожидание старта</div>
     </div>
-    <div class="spell-box" id="card">
-      <img class="spell-icon hidden" id="sIcon" src="" alt="" />
+    <div class="spell-stage" id="card">
+      <img class="spell-icon" id="sIcon" src="" alt="" />
       <div class="combo-row hidden" id="cRow"></div>
       <div class="spell-name" id="sName">Invoker Arena</div>
-      <div class="spell-hint" id="sHint" style="letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;">Нажми кнопку ниже для старта</div>
+      <div class="spell-hint" id="sHint" style="letter-spacing:0; font-size:13px; color:var(--muted); font-weight:400;">Тренировка скорости и точности</div>
     </div>
     <div class="orbs">
       <div class="orb" id="o0"></div>
       <div class="orb" id="o1"></div>
       <div class="orb" id="o2"></div>
     </div>
-    <button class="start-btn" id="startBtn" onclick="startGame()">Начать матч</button>
+    <button class="primary-btn" id="startBtn" onclick="startGame()">Начать</button>
   </div>
 
   <div class="controls">
@@ -163,25 +199,26 @@
 
   <div class="modal hidden" id="resModal">
     <div class="m-card" style="text-align:center;">
-      <h2 id="resTitle" style="margin-bottom:12px;">Победа!</h2>
-      <div class="row"><span>Твоё время</span><b id="resTime">0.00с</b></div>
-      <div class="row"><span>Соперник</span><b id="resEnemy">15.00с</b></div>
-      <div class="row"><span>Ошибки</span><b id="resErr">0</b></div>
-      <div class="row" style="border:none;"><span>Рейтинг</span><b id="resElo">+20 ELO</b></div>
-      <button class="start-btn" style="margin-top:12px; max-width:100%;" onclick="closeRes(); startGame();">Играть снова</button>
-      <button class="start-btn" style="margin-top:8px; max-width:100%; background:#3b82f6; color:#fff;" onclick="shareDuel()">⚔️ Вызвать друга</button>
+      <h3 id="resTitle" style="font-size:20px; font-weight:600; margin-bottom:14px;">Матч завершён</h3>
+      <div class="row"><span style="color:var(--muted)">Время</span><b id="resTime">0.00с</b></div>
+      <div class="row"><span style="color:var(--muted)">Соперник</span><b id="resEnemy">15.00с</b></div>
+      <div class="row"><span style="color:var(--muted)">Ошибки</span><b id="resErr">0</b></div>
+      <div class="row" style="border:none;"><span style="color:var(--muted)">Рейтинг</span><b id="resElo">+20 ELO</b></div>
+      <button class="primary-btn" style="margin-top:14px; max-width:100%;" onclick="closeRes(); startGame();">Играть снова</button>
+      <button class="primary-btn" style="margin-top:8px; max-width:100%; background:#2c2c2e; color:#fff;" onclick="shareDuel()">Вызвать друга</button>
     </div>
   </div>
 
   <div class="modal hidden" id="topModal">
     <div class="m-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <b>🏆 Топ-50 игроков (ELO)</b>
-        <button class="icon-btn" style="width:30px; height:30px;" onclick="document.getElementById('topModal').classList.add('hidden')">✕</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-size:16px; font-weight:600;">Рейтинг игроков</span>
+        <button class="icon-btn" style="width:28px; height:28px; font-size:13px;" onclick="document.getElementById('topModal').classList.add('hidden')">✕</button>
       </div>
       <div id="topList"></div>
     </div>
   </div>
+
 <script>
   const SUPABASE_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SUPABASE_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
@@ -200,7 +237,7 @@
     if (sp && sp.startsWith('duel_')) {
       const p = sp.split('_');
       friendDuel = { time: parseFloat(p[1]), name: decodeURIComponent(p[2] || 'Друг') };
-      document.getElementById('sName').innerText = `Вызов от ${friendDuel.name}!`;
+      document.getElementById('sName').innerText = `Вызов: ${friendDuel.name}`;
       document.getElementById('sHint').innerText = `Цель: быстрее ${friendDuel.time.toFixed(2)}с`;
     }
   }
@@ -219,25 +256,26 @@
     { id: "deafening_blast", name: "Deafening Blast", r: "EQW" }
   ];
   const COMBOS = [
-    { title: "Классический прокаст", s: ["tornado", "chaos_meteor", "deafening_blast"] },
-    { title: "Манабёрн контроль", s: ["tornado", "emp", "cold_snap"] },
-    { title: "Соло-килл Санстрайк", s: ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"] }
+    { title: "Tornado · Meteor · Blast", s: ["tornado", "chaos_meteor", "deafening_blast"] },
+    { title: "Tornado · EMP · Cold Snap", s: ["tornado", "emp", "cold_snap"] },
+    { title: "Tornado · Sun Strike · Meteor", s: ["tornado", "sun_strike", "chaos_meteor", "deafening_blast"] }
   ];
 
   let mode = 'classic', elo = parseInt(localStorage.getItem('inv_elo') || '1500'), bestTime = null;
   let orbs = [], queue = [], idx = 0, t0 = 0, tInt = null, playing = false, errs = 0, lastT = 0, snd = true, actx = null;
 
   document.getElementById('sIcon').src = CDN + "invoke.png";
-  document.getElementById('sIcon').classList.remove('hidden');
-
-  function beep(f, type = 'sine', d = 0.08) {
+  function beep(f, type = 'sine', d = 0.07) {
     if (!snd) return;
     if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain();
-    o.type = type; o.frequency.value = f; g.gain.value = 0.12;
+    o.type = type; o.frequency.value = f; g.gain.value = 0.1;
     o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + d);
   }
-  function toggleSound() { snd = !snd; document.getElementById('sndBtn').innerText = snd ? '🔊' : '🔇'; }
+  function toggleSound() {
+    snd = !snd;
+    document.getElementById('sndBtn').style.opacity = snd ? '1' : '0.4';
+  }
 
   function updateRank() {
     document.getElementById('uElo').innerText = elo;
@@ -257,9 +295,7 @@
       if (rows && rows.length > 0) {
         elo = rows[0].elo; bestTime = rows[0].best_time;
         localStorage.setItem('inv_elo', elo); updateRank();
-      } else {
-        await saveCloud();
-      }
+      } else { await saveCloud(); }
     } catch (e) {}
   }
   syncProfile();
@@ -280,15 +316,15 @@
   function setMode(m) {
     if (playing) return;
     mode = m;
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
     document.getElementById('t-' + m).classList.add('active');
     document.getElementById('sIcon').src = CDN + "invoke.png";
     document.getElementById('sIcon').classList.remove('hidden');
     document.getElementById('cRow').classList.add('hidden');
-    document.getElementById('sName').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую (x1.5 ELO)' : 'Комбо-прокасты';
+    document.getElementById('sName').innerText = m === 'classic' ? 'Классика' : m === 'blind' ? 'Вслепую · x1.5 ELO' : 'Комбо';
     const h = document.getElementById('sHint');
-    h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;";
-    h.innerText = 'Нажми «Начать матч»';
+    h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:400;";
+    h.innerText = 'Нажмите «Начать»';
   }
 
   function formatColoredRecipe(r) {
@@ -312,20 +348,21 @@
     t0 = performance.now();
     tInt = setInterval(() => document.getElementById('timer').innerText = ((performance.now() - t0)/1000).toFixed(2), 30);
   }
+
   function showStep() {
     const cur = queue[idx];
-    document.getElementById('progress').innerText = `ЭТАП: ${idx + 1} / ${queue.length}`;
+    document.getElementById('progress').innerText = `${idx + 1} из ${queue.length}`;
     document.getElementById('sName').innerText = cur.name;
     const ic = document.getElementById('sIcon'), cr = document.getElementById('cRow'), h = document.getElementById('sHint');
     if (mode === 'combo') {
       ic.classList.add('hidden'); cr.classList.remove('hidden');
       cr.innerHTML = cur.steps.map((id, i) => `<img class="c-step ${i<cur.stepI?'done':i===cur.stepI?'active':''}" src="${CDN}${id}.png">`).join('');
-      h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:600;";
+      h.style = "letter-spacing:0; font-size:13px; color:var(--muted); font-weight:500;";
       h.innerText = cur.cTitle;
     } else {
       cr.classList.add('hidden'); ic.src = `${CDN}${cur.id}.png`; ic.classList.remove('hidden');
-      h.style = "letter-spacing:4px; font-size:18px; font-weight:800;";
-      h.innerHTML = mode === 'blind' ? '<span style="color:var(--muted)">? ? ?</span>' : formatColoredRecipe(cur.r);
+      h.style = "letter-spacing:5px; font-size:16px; font-weight:700;";
+      h.innerHTML = mode === 'blind' ? '<span style="color:var(--muted)">• • •</span>' : formatColoredRecipe(cur.r);
     }
   }
 
@@ -349,14 +386,14 @@
     if (!playing) return;
     const card = document.getElementById('card');
     if ([...orbs].sort().join('') === queue[idx].r) {
-      beep(880, 'triangle', 0.14);
+      beep(880, 'triangle', 0.12);
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
       idx++;
       if (idx >= queue.length) endGame(); else showStep();
     } else {
-      errs++; beep(150, 'sawtooth', 0.2);
+      errs++; beep(150, 'sawtooth', 0.18);
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
-      card.classList.add('shake'); setTimeout(() => card.classList.remove('shake'), 300);
+      card.classList.add('shake'); setTimeout(() => card.classList.remove('shake'), 280);
     }
   }
 
@@ -364,7 +401,7 @@
     playing = false; clearInterval(tInt);
     lastT = +((performance.now() - t0) / 1000).toFixed(2);
     document.getElementById('timer').innerText = lastT.toFixed(2);
-    document.getElementById('progress').innerText = 'ФИНИШ';
+    document.getElementById('progress').innerText = 'Завершено';
     document.getElementById('startBtn').classList.remove('hidden');
 
     const enemyT = friendDuel ? friendDuel.time : +(Math.max(6, 20 - (elo - 1000)*0.008) + (Math.random()*2 - 1)).toFixed(2);
@@ -376,9 +413,9 @@
     localStorage.setItem('inv_elo', elo); updateRank();
     saveCloud();
 
-    document.getElementById('resTitle').innerText = won ? '🏆 Победа!' : '💀 Поражение';
+    document.getElementById('resTitle').innerText = won ? 'Победа' : 'Поражение';
     document.getElementById('resTime').innerText = lastT.toFixed(2) + 'с';
-    document.getElementById('resEnemy').innerText = (friendDuel ? friendDuel.name : 'Бот') + ` (${enemyT}с)`;
+    document.getElementById('resEnemy').innerText = (friendDuel ? friendDuel.name : 'Соперник') + ` · ${enemyT}с`;
     document.getElementById('resErr').innerText = errs;
     document.getElementById('resElo').innerText = (diff > 0 ? '+' : '') + diff + ' ELO';
     document.getElementById('resModal').classList.remove('hidden');
@@ -390,14 +427,14 @@
   function shareDuel() {
     const p = `duel_${lastT.toFixed(2)}_${encodeURIComponent(uName)}`;
     const link = "https://t.me" + `/invoker_arena_bot/app?startapp=${p}`;
-    const txt = `⚔️ Я прокастовал в Invoker Arena за ${lastT.toFixed(2)}с! Побьёшь мой рекорд?`;
+    const txt = `Мой результат в Invoker Arena — ${lastT.toFixed(2)}с. Попробуй быстрее:`;
     if (tg) tg.openTelegramLink("https://t.me" + `/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(txt)}`);
   }
 
   async function openTop() {
     document.getElementById('topModal').classList.remove('hidden');
     const list = document.getElementById('topList');
-    list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:12px;">Загрузка рейтинга...</div>';
+    list.innerHTML = '<div style="text-align:center; color:var(--muted); padding:14px;">Загрузка...</div>';
     try {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/players?select=*&order=elo.desc&limit=50`, {
         headers: { 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` }
@@ -409,12 +446,10 @@
       }
       list.innerHTML = data.map((p, i) => `
         <div class="row">
-          <span><b>${i + 1}.</b> ${p.name}${p.id === uId ? ' (Ты)' : ''}</span>
-          <span style="color:var(--r); font-weight:700;">${p.elo} ELO</span>
+          <span><span style="color:var(--muted); margin-right:6px;">${i + 1}</span>${p.name}${p.id === uId ? ' (Вы)' : ''}</span>
+          <span style="font-weight:600;">${p.elo} ELO</span>
         </div>`).join('');
-    } catch (e) {
-      list.innerHTML = 'Ошибка загрузки таблицы';
-    }
+    } catch (e) { list.innerHTML = '<div style="color:var(--lose); text-align:center;">Нет связи с базой</div>'; }
   }
 
   document.addEventListener('keydown', e => {
