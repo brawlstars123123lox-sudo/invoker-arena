@@ -196,20 +196,25 @@
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
   let uName = "Player", uId = "u_" + Math.floor(Math.random()*99999);
   function loadTgUser() {
-    const tg = window.Telegram?.WebApp;
-    if (!tg) return;
-    tg.ready();
-    tg.expand();
-    const u = tg.initDataUnsafe?.user;
+    let u = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if (!u && location.hash.includes('tgWebAppData=')) {
+      try {
+        const raw = decodeURIComponent(location.hash.split('tgWebAppData=')[1].split('&')[0]);
+        const userStr = new URLSearchParams(raw).get('user');
+        if (userStr) u = JSON.parse(userStr);
+      } catch (e) {}
+    }
     if (u) {
       uName = u.username ? "@" + u.username : (u.first_name || "Player");
       uId = String(u.id);
       document.getElementById('uname').innerText = uName;
       document.getElementById('ava').innerText = (u.first_name || u.username || "P")[0].toUpperCase();
     }
+    window.Telegram?.WebApp?.ready();
+    window.Telegram?.WebApp?.expand();
   }
   loadTgUser();
-  setTimeout(loadTgUser, 250);
+
 
 
   const ICONS = {
