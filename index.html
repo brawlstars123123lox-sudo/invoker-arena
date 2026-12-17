@@ -211,10 +211,16 @@
   const SB_URL = "https://irhgggnjfdlpghdzchza" + ".supabase.co";
   const SB_KEY = "sb_publishable_qgCVKigh8D8Z2Ml2oUWmwg_CsECk9qY";
 
-   let mode = 'classic';
-  let elo = parseInt(localStorage.getItem('inv_elo') || '1500');
-  let uName = localStorage.getItem('inv_name') || "";
-  let uId = localStorage.getItem('inv_uid') || ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
+  localStorage.removeItem('inv_name');
+  localStorage.removeItem('inv_elo');
+  localStorage.removeItem('inv_uid');
+
+  let mode = 'classic';
+  const _initTg = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  let uId = _initTg?.id ? ("tg_" + _initTg.id) : ("u_" + Date.now() + "_" + Math.floor(Math.random()*9999));
+  let uName = _initTg?.username ? ("@" + _initTg.username) : "";
+  let elo = parseInt(localStorage.getItem('inv_elo_' + uId) || '1500');
+
 
   function readTgUser() {
     const w = window.Telegram?.WebApp;
@@ -237,7 +243,7 @@
     uName = name;
     if (typeof newElo === 'number') {
       elo = newElo;
-      localStorage.setItem('inv_elo', elo);
+      localStorage.setItem('inv_elo_' + uId, elo);
       document.getElementById('uelo').innerText = elo;
       let r = elo >= 2600 ? "Immortal" : elo >= 2300 ? "Divine" : elo >= 2000 ? "Ancient" : elo >= 1700 ? "Legend" : elo >= 1450 ? "Archon" : elo >= 1200 ? "Crusader" : "Herald";
       document.getElementById('urank').innerText = r;
@@ -446,7 +452,7 @@
     const won = t < et;
     const diff = won ? (mode === 'blind' ? 35 : 24) : -18;
     elo = Math.max(100, elo + diff);
-    localStorage.setItem('inv_elo', elo); updElo();
+    localStorage.setItem('inv_elo_' + uId, elo); updElo();
 
     document.getElementById('rt').innerText = won ? 'Победа' : 'Поражение';
     document.getElementById('rv').innerText = t.toFixed(2) + 'с';
